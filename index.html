@@ -2789,12 +2789,20 @@ function formatCutDate(v) {
 
 // Cutting list: groups panel rows by length (longest first); independent of the truck packing result.
 function cutHTML(p, rows, logo) {
-  const has = slab => (rows || []).some(r => getNumber(r.q) > 0 && getNumber(r.l) > 0 && !!parseSlabFlag(r.t) === slab);
-  const hasSlab = has(true);
-  return (has(false) || !hasSlab ? cutPage(p, rows, logo, false) : "") + (hasSlab ? cutPage(p, rows, logo, true) : "");
+  // One page per (slab / non-slab) x thickness: non-slab pages first, then slab pages, thinnest first.
+  const seen = {};
+  (rows || []).forEach(r => {
+    if (!(getNumber(r.q) > 0) || !(getNumber(r.l) > 0)) return;
+    const slab = !!parseSlabFlag(r.t);
+    const t = parseThicknessMM(r.t) || parseThicknessMM(p.T) || 0;
+    seen[(slab ? "S" : "R") + "|" + t] = { slab, t };
+  });
+  const pages = Object.keys(seen).map(k => seen[k]).sort((a, b) => (a.slab ? 1 : 0) - (b.slab ? 1 : 0) || a.t - b.t);
+  if (!pages.length) pages.push({ slab: false, t: 0 });
+  return pages.map(x => cutPage(p, rows, logo, x.slab, x.t)).join("");
 }
 
-function cutPage(p, rows, logo, slabPage) {
+function cutPage(p, rows, logo, slabPage, thick) {
   // Page 1 lists only the non-slab panel types (AWP / ACP / ARP); the slab page is SLAB only.
   p = Object.assign({}, p, {
     ptype: slabPage ? "SLAB" : String(p.ptype || "").toUpperCase().split(/[^A-Z]+/).filter(x => x && x !== "SLAB").join(" & ")
@@ -2808,6 +2816,7 @@ function cutPage(p, rows, logo, slabPage) {
     if (!!parseSlabFlag(r.t) !== slabPage) return;
     const len = Math.round(l);
     const t = parseThicknessMM(r.t) || parseThicknessMM(p.T);
+    if (thick !== undefined && (t || 0) !== thick) return;
     if (t > 0) ths[t] = true;
     const k = len + "|" + t;
     if (!map[k]) map[k] = { len, t, q: 0 };
@@ -3359,7 +3368,7 @@ if (typeof document !== "undefined") {
     });
 
     const old = document.title;
-    document.title = (String(S.p.project || "").replace(/[\\/:*?"<>|]/g, "-").trim() || "Project") + ($("cut").style.display !== "none" ? " Cutting List" : " Truck plan");
+    document.title = (String(S.p.project || "").replace(/[\\/:*?"<>|]/g, "-").trim() || "Project") + ($("cut").style.display !== "none" ? " CUTTING LIST" : " Truck plan");
     window.onafterprint = () => {
       document.title = old;
     };
