@@ -461,6 +461,57 @@ td input:focus {
   font-size: 12px;
 }
 
+/* CUTTING LIST */
+.t3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.t3 > div {
+  border: 1px solid #000000;
+  text-align: center;
+  height: 25px;
+  line-height: 25px;
+  font-size: 12px;
+  overflow: hidden;
+}
+
+.t3.h > div {
+  background: #ededed;
+  font-weight: 700;
+  height: 27px;
+  line-height: 27px;
+}
+
+.sig {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  margin-top: 36px;
+  padding: 0 20px;
+  font-size: 12px;
+}
+
+.sig b {
+  display: block;
+  margin-bottom: 26px;
+}
+
+.sig span {
+  display: block;
+  border-bottom: 1px solid #000000;
+  text-align: center;
+  font-weight: 700;
+  min-height: 18px;
+}
+
+.sig i {
+  display: block;
+  text-align: center;
+  font-style: normal;
+  margin-top: 3px;
+}
+
 .slh {
   background: #000000;
   color: #ffa500;
@@ -586,6 +637,7 @@ td input:focus {
   }
 
   #lists,
+  #cut,
   #plan {
     margin-top: 0 !important;
   }
@@ -691,11 +743,13 @@ td input:focus {
     <div class="bar np">
       <button id="t1" class="on" type="button">Truck plan</button>
       <button id="t2" type="button">Packing lists</button>
+      <button id="t3" type="button">Cutting list</button>
       <button id="edl" type="button" style="display:none">Edit list: OFF</button>
       <button id="pr" type="button" style="margin-left:auto">Print / Save PDF</button>
     </div>
     <div id="plan" style="margin-top:10px"></div>
     <div id="lists" style="display:none;margin-top:10px"></div>
+    <div id="cut" style="display:none;margin-top:10px"></div>
   </div>
 </main>
 
@@ -2727,6 +2781,80 @@ function listHTML(R, p, logo, t) {
   return out;
 }
 
+function formatCutDate(v) {
+  const m = String(v || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return String(v || "");
+  return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+}
+
+// Cutting list: groups panel rows by length (longest first); independent of the truck packing result.
+function cutHTML(p, rows, logo) {
+  const map = {};
+  const ths = {};
+  (rows || []).forEach(r => {
+    const q = getNumber(r.q);
+    const l = getNumber(r.l);
+    if (!(q > 0) || !(l > 0)) return;
+    const len = Math.round(l);
+    const t = parseThicknessMM(r.t) || parseThicknessMM(p.T);
+    const slab = parseSlabFlag(r.t);
+    if (t > 0) ths[t] = true;
+    const k = len + "|" + t + (slab ? "|S" : "");
+    if (!map[k]) map[k] = { len, t, slab, q: 0 };
+    map[k].q += q;
+  });
+  const lens = Object.keys(map).map(k => map[k])
+    .sort((a, b) => b.len - a.len || a.t - b.t || (a.slab ? 1 : 0) - (b.slab ? 1 : 0));
+  const n = Math.max(PL_TABLE_MIN_ROWS, lens.length);
+  const mixed = Object.keys(ths).length > 1;
+  const f2 = v => v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const il = (a, b, c, e, col, big) =>
+    `<div class="il${big ? " big" : ""}"><b>${a}</b><span${a ? "" : ' style="border:0"'}>${esc(b ?? "")}</span><b class="r">${c}</b><span${!c ? ' style="border:0"' : col ? ` style="color:${col};font-weight:700"` : ""}>${esc(e ?? "")}</span></div>`;
+  const gap = '<div style="height:6px"></div>';
+  const skin = pre => skinWidths(p).map(w => pre + skinWidth(w) + "mm").join(" & ");
+  const hasSkin = skinsApply(p);
+  const inner = hasSkin ? skin(p.inSkin === "A" ? "Alum x " : p.inSkin + "mm x ") : "";
+  const outer = hasSkin ? skin(p.outSkin + "mm x ") : "";
+  const thText = Object.keys(ths).map(Number).sort((a, b) => a - b).map(x => x + "mm").join(" & ");
+
+  let tr = "";
+  let tq = 0;
+  let tlm = 0;
+  for (let i = 0; i < n; i++) {
+    const r = lens[i];
+    if (r) {
+      const q = r.q;
+      const len = r.len;
+      const lm = q * len / 1000;
+      const showT = mixed && r.t > 0;
+      const rem = (showT ? r.t + "mm" : "") + (r.slab ? (showT ? " " : "") + "SLAB" : "");
+      tq += q;
+      tlm += lm;
+      tr += `<div>${q}</div><div>${len}</div><div>${f2(lm)}</div><div>${rem}</div>`;
+    } else {
+      tr += "<div></div><div></div><div></div><div></div>";
+    }
+  }
+
+  return `<section class="pg">` +
+    (logo ? `<img class="logo" style="height:${LOGO_PX}px" src="${logo}">` : "") +
+    `<div class="plt">CUTTING LIST</div>` +
+    il("Customer:", p.customer, "Date:", formatCutDate(p.date), null, true) +
+    il("Project:", p.project, "", "", null, true) +
+    il("Location:", p.location, "", "", null, true) + gap +
+    `<div style="font-weight:700;color:#2FA77F;height:22px;line-height:22px;font-size:12px">Panel Specifications:</div>` +
+    il("Thickness:", thText, "Panel Type:", p.ptype, "#CC0000") +
+    il("Width:", panelWidths(p).map(w => formatPanelWidthMM(String(w))).join(" & "), "Outer Skin:", outer) +
+    il("", "", "Inner Skin:", inner) + gap +
+    `<div class="t4 h"><div>QUANTITY</div><div>LENGTH (mm)</div><div>LINEAR METER (m)</div><div>REMARKS</div></div>` +
+    `<div class="t4">${tr}</div>` + gap +
+    il("", "", "Quantity:", tq + " pcs.", "#CC0000") +
+    il("", "", "Total Linear Length:", f2(tlm) + " lm", "#CC0000") +
+    `<div class="sig"><div><b>Prepared by:</b><span>${esc(getStaffName(p, "prep"))}</span><i>Draftsman</i></div>` +
+    `<div><b>Received by:</b><span>${esc(p.customer || "")}</span><i>Customer</i></div></div>` +
+    `</section>`;
+}
+
 // ============================================================================
 // UI BINDINGS, STATE PERSISTENCE & EXPORT / PRINT CONTROLS
 // ============================================================================
@@ -2773,6 +2901,7 @@ if (typeof document !== "undefined") {
     ["customer", "Customer"],
     ["project", "Project"],
     ["location", "Location"],
+    ["date", "Date"],
     ["ptype", "Panel type"],
     ["prep", "Prepared by", ["E.C.", "A.K.M.", "B.N.D.B.", "Custom"]],
     ["chk", "Checked by", ["E.C.", "A.K.M.", "B.N.D.B.", "Custom"]],
@@ -2828,16 +2957,27 @@ if (typeof document !== "undefined") {
     try {
       localStorage.setItem("tpp", JSON.stringify(S));
     } catch (e) {}
+    renderCut();
   };
 
   // The header logo is fixed: always the built-in Atlas logo.
   const currentLogo = () => DEFAULT_LOGO;
+
+  // Re-render the cutting list from current panel rows / project info (only while its tab is open).
+  const renderCut = () => {
+    const el = $("cut");
+    if (el && el.style.display !== "none") el.innerHTML = cutHTML(S.p, S.rows, currentLogo());
+  };
 
   try {
     const saved = JSON.parse(localStorage.getItem("tpp") || "null");
     if (saved && saved.p && saved.rows) S = Object.assign(S, saved);
   } catch (e) {}
   S.logo = "";
+  if (!S.p.date) {
+    const d = new Date();
+    S.p.date = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
 
   Object.keys(PH).forEach(k => {
     if (S.p[k] === PH[k]) S.p[k] = "";
@@ -2888,6 +3028,7 @@ if (typeof document !== "undefined") {
   function fields(box, list) {
     $(box).innerHTML = list.map(f => {
       if (f[0] === "ptype") return ptHTML();
+      if (f[0] === "date") return `<label>${f[1]}<input type="date" data-k="date" value="${esc(S.p.date || "")}"></label>`;
       if (f[0] === "inSkin" || f[0] === "outSkin") {
         const cur = String(S.p[f[0]] ?? "");
         const opts = f[2].slice();
@@ -3179,6 +3320,9 @@ if (typeof document !== "undefined") {
   const tab = n => {
     $("plan").style.display = n === 1 ? "" : "none";
     $("lists").style.display = n === 2 ? "" : "none";
+    $("cut").style.display = n === 3 ? "" : "none";
+    $("t3").className = n === 3 ? "on" : "";
+    if (n === 3) renderCut();
     $("edl").style.display = n === 2 ? "" : "none";
     $("t1").className = n === 1 ? "on" : "";
     $("t2").className = n === 2 ? "on" : "";
@@ -3187,6 +3331,7 @@ if (typeof document !== "undefined") {
 
   $("t1").onclick = () => tab(1);
   $("t2").onclick = () => tab(2);
+  $("t3").onclick = () => tab(3);
 
   $("pr").onclick = () => {
     const plan = $("plan").style.display !== "none";
