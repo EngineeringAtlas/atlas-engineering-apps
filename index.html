@@ -743,7 +743,7 @@ td input:focus {
     <div class="bar np">
       <button id="t1" class="on" type="button">Truck plan</button>
       <button id="t2" type="button">Packing lists</button>
-      <button id="t3" type="button">Cutting list</button>
+      <button id="t3" type="button">Cutting List</button>
       <button id="edl" type="button" style="display:none">Edit list: OFF</button>
       <button id="pr" type="button" style="margin-left:auto">Print / Save PDF</button>
     </div>
@@ -2854,7 +2854,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
 
   return `<section class="pg">` +
     (logo ? `<img class="logo" style="height:${LOGO_PX}px" src="${logo}">` : "") +
-    `<div class="plt">CUTTING LIST</div>` +
+    `<div class="plt">Cutting List</div>` +
     il("Customer:", p.customer, "Date:", formatCutDate(p.date), null, true) +
     il("Project:", p.project, "", "", null, true) +
     il("Location:", p.location, "", "", null, true) + gap +
@@ -2947,7 +2947,7 @@ if (typeof document !== "undefined") {
       customer: "",
       project: "",
       location: "",
-      ptype: "AWP & ACP",
+      ptype: "",
       prep: "",
       chk: "",
       prepCustom: "",
@@ -2956,7 +2956,7 @@ if (typeof document !== "undefined") {
       inSkin: "0.4",
       outSkin: "0.4"
     },
-    rows: toRows(SAMPLE),
+    rows: [{ q: "", l: "", t: "" }],
     logo: ""
   };
 
@@ -2970,9 +2970,7 @@ if (typeof document !== "undefined") {
   let R = null;
 
   const save = () => {
-    try {
-      localStorage.setItem("tpp", JSON.stringify(S));
-    } catch (e) {}
+    // Intentionally not stored in the browser: every time the page is opened it starts from the defaults.
     renderCut();
   };
 
@@ -2985,10 +2983,6 @@ if (typeof document !== "undefined") {
     if (el && el.style.display !== "none") el.innerHTML = cutHTML(S.p, S.rows, currentLogo());
   };
 
-  try {
-    const saved = JSON.parse(localStorage.getItem("tpp") || "null");
-    if (saved && saved.p && saved.rows) S = Object.assign(S, saved);
-  } catch (e) {}
   S.logo = "";
   if (!S.p.date) {
     const d = new Date();
