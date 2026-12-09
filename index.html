@@ -2789,22 +2789,28 @@ function formatCutDate(v) {
 
 // Cutting list: groups panel rows by length (longest first); independent of the truck packing result.
 function cutHTML(p, rows, logo) {
+  const has = slab => (rows || []).some(r => getNumber(r.q) > 0 && getNumber(r.l) > 0 && !!parseSlabFlag(r.t) === slab);
+  const hasSlab = has(true);
+  return (has(false) || !hasSlab ? cutPage(p, rows, logo, false) : "") + (hasSlab ? cutPage(p, rows, logo, true) : "");
+}
+
+function cutPage(p, rows, logo, slabPage) {
   const map = {};
   const ths = {};
   (rows || []).forEach(r => {
     const q = getNumber(r.q);
     const l = getNumber(r.l);
     if (!(q > 0) || !(l > 0)) return;
+    if (!!parseSlabFlag(r.t) !== slabPage) return;
     const len = Math.round(l);
     const t = parseThicknessMM(r.t) || parseThicknessMM(p.T);
-    const slab = parseSlabFlag(r.t);
     if (t > 0) ths[t] = true;
-    const k = len + "|" + t + (slab ? "|S" : "");
-    if (!map[k]) map[k] = { len, t, slab, q: 0 };
+    const k = len + "|" + t;
+    if (!map[k]) map[k] = { len, t, q: 0 };
     map[k].q += q;
   });
   const lens = Object.keys(map).map(k => map[k])
-    .sort((a, b) => b.len - a.len || a.t - b.t || (a.slab ? 1 : 0) - (b.slab ? 1 : 0));
+    .sort((a, b) => b.len - a.len || a.t - b.t);
   const n = Math.max(PL_TABLE_MIN_ROWS, lens.length);
   const mixed = Object.keys(ths).length > 1;
   const f2 = v => v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -2813,8 +2819,8 @@ function cutHTML(p, rows, logo) {
   const gap = '<div style="height:6px"></div>';
   const skin = pre => skinWidths(p).map(w => pre + skinWidth(w) + "mm").join(" & ");
   const hasSkin = skinsApply(p);
-  const inner = hasSkin ? skin(p.inSkin === "A" ? "Alum x " : p.inSkin + "mm x ") : "";
-  const outer = hasSkin ? skin(p.outSkin + "mm x ") : "";
+  const inner = slabPage ? "PAPER KRAFT" : hasSkin ? skin(p.inSkin === "A" ? "Alum x " : p.inSkin + "mm x ") : "";
+  const outer = slabPage ? "PAPER KRAFT" : hasSkin ? skin(p.outSkin + "mm x ") : "";
   const thText = Object.keys(ths).map(Number).sort((a, b) => a - b).map(x => x + "mm").join(" & ");
 
   let tr = "";
@@ -2827,7 +2833,7 @@ function cutHTML(p, rows, logo) {
       const len = r.len;
       const lm = q * len / 1000;
       const showT = mixed && r.t > 0;
-      const rem = (showT ? r.t + "mm" : "") + (r.slab ? (showT ? " " : "") + "SLAB" : "");
+      const rem = showT ? r.t + "mm" : "";
       tq += q;
       tlm += lm;
       tr += `<div>${q}</div><div>${len}</div><div>${f2(lm)}</div><div>${rem}</div>`;
@@ -2843,7 +2849,7 @@ function cutHTML(p, rows, logo) {
     il("Project:", p.project, "", "", null, true) +
     il("Location:", p.location, "", "", null, true) + gap +
     `<div style="font-weight:700;color:#2FA77F;height:22px;line-height:22px;font-size:12px">Panel Specifications:</div>` +
-    il("Thickness:", thText, "Panel Type:", p.ptype, "#CC0000") +
+    il("Thickness:", thText, "Panel Type:", slabPage ? "SLAB" : p.ptype, "#CC0000") +
     il("Width:", panelWidths(p).map(w => formatPanelWidthMM(String(w))).join(" & "), "Outer Skin:", outer) +
     il("", "", "Inner Skin:", inner) + gap +
     `<div class="t4 h"><div>QUANTITY</div><div>LENGTH (mm)</div><div>LINEAR METER (m)</div><div>REMARKS</div></div>` +
