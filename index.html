@@ -3359,7 +3359,7 @@ if (typeof document !== "undefined") {
     });
 
     const old = document.title;
-    document.title = (String(S.p.project || "").replace(/[\\/:*?"<>|]/g, "-").trim() || "Project") + " Truck plan";
+    document.title = (String(S.p.project || "").replace(/[\\/:*?"<>|]/g, "-").trim() || "Project") + ($("cut").style.display !== "none" ? " Cutting List" : " Truck plan");
     window.onafterprint = () => {
       document.title = old;
     };
