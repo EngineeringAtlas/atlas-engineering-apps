@@ -626,9 +626,13 @@ td input:focus {
   }
 
   .es {
-    background: #efefef !important;
-    color: #999999 !important;
-    border-color: #cccccc !important;
+    background: repeating-linear-gradient(45deg, #f2f2f2 0, #f2f2f2 6px, #e2e2e2 6px, #e2e2e2 12px) !important;
+    color: #333333 !important;
+    border: 2px dashed #555555 !important;
+    font-weight: 700;
+    font-style: normal;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .info {
@@ -660,12 +664,8 @@ td input:focus {
     display: flex;
     align-items: center;
     justify-content: center;
-    height: calc(750px / var(--pz, 0.4));
-    page-break-after: always;
-  }
-
-  .truck:last-child {
-    page-break-after: auto;
+    height: calc(var(--ph, 764px) / var(--pz, 0.4));
+    break-inside: avoid;
   }
 
   .truck > div {
@@ -3359,19 +3359,96 @@ if (typeof document !== "undefined") {
     }
     ps.textContent = "@page{size:letter " + (plan ? "landscape" : "portrait") + ";margin:.25in}";
 
-    document.querySelectorAll(".truck").forEach(t => {
+    // Truck plan: two trucks per Letter page (landscape), each fitted to the full printable width
+    // and half the printable height (not to scale). The lanes are made taller to use the space, text is
+    // enlarged to keep a readable printed size, and every EMPTY SPACE block is kept wide enough to see.
+    // A lone last truck gets the whole page. Temporary inline styles are undone after printing.
+    const undo = [];
+    const setStyle = (el, prop, val) => {
+      undo.push([el, prop, el.style[prop]]);
+      el.style[prop] = val;
+    };
+    const trucks = Array.from(document.querySelectorAll(".truck"));
+    trucks.forEach((t, i) => {
       const d = t.firstElementChild;
-      t.style.setProperty("--pz", String(Math.min(1000 / d.offsetWidth, 750 / d.offsetHeight, 2)));
+      const w = d.offsetWidth;
+      if (!w) return;
+      const PW = 1000;
+      const PH = 764;
+      const GAP = 80;
+      const hasPartner = i % 2 === 1 || i + 1 < trucks.length;
+      const slot = hasPartner ? Math.floor((PH - GAP) / 2) : PH;
+      const z = Math.min(PW / w, 2);
+      t.style.setProperty("--pz", String(z));
+      t.style.setProperty("--ph", slot + "px");
+      if (i % 2 === 1 && i < trucks.length - 1) setStyle(t, "pageBreakAfter", "always");
+      if (i % 2 === 0 && i + 1 < trucks.length) setStyle(t, "marginBottom", (GAP / z) + "px");
+      const px = size => Math.min(size / z, 26);
+
+      d.querySelectorAll(".tt, .info").forEach(el => setStyle(el, "fontSize", px(13) + "px"));
+      d.querySelectorAll(".fb").forEach(el => setStyle(el, "fontSize", Math.min(px(12), 16) + "px"));
+
+      const lanes = Array.from(d.querySelectorAll(".lane"));
+      if (lanes.length) {
+        const fixed = d.offsetHeight - lanes.reduce((a, l) => a + l.offsetHeight, 0);
+        const lh = Math.max(60, Math.floor((slot / z - fixed) / lanes.length) - 2);
+        lanes.forEach(l => {
+          setStyle(l, "minHeight", "0px");
+          setStyle(l, "height", lh + "px");
+          setStyle(l, "gridTemplateRows", lh + "px");
+        });
+      }
+
+      // Keep EMPTY SPACE clearly visible: at least MIN_ES_COLS grid columns, borrowed from the
+      // widest stacks in that lane (the lane's total width is unchanged; the drawing is not to scale).
+      const MIN_ES_COLS = 5;
+      const spanOf = el => parseInt((el.style.gridColumn.match(/span\s*(\d+)/) || [])[1], 10) || 1;
+      d.querySelectorAll(".lane").forEach(l => {
+        const es = l.querySelector(".es");
+        if (!es) return;
+        const sts = Array.from(l.querySelectorAll(".st"));
+        let need = MIN_ES_COLS - spanOf(es);
+        while (need > 0) {
+          const widest = sts.reduce((a, b) => (spanOf(b) > spanOf(a) ? b : a), sts[0]);
+          if (!widest || spanOf(widest) <= STACK_MIN_DRAW_COLS * 4) break;
+          setStyle(widest, "gridColumn", "span " + (spanOf(widest) - 1));
+          setStyle(es, "gridColumn", "span " + (spanOf(es) + 1));
+          need--;
+        }
+      });
+
+      d.querySelectorAll(".st, .es").forEach(el => {
+        undo.push([el, "fontSize", el.style.fontSize]);
+        // extra padding = breathing room, so the text never touches or crosses the cell border in print
+        setStyle(el, "padding", "8px");
+        let fz = px(14);
+        // keep the longest word inside the cell width (narrow cells such as EMPTY SPACE)
+        const longest = Math.max(...el.textContent.split(/\s+/).map(x => x.length), 1);
+        fz = Math.max(6, Math.min(fz, (el.clientWidth - 20) / (longest * 0.72)));
+        el.style.fontSize = fz + "px";
+        // shrink until the whole text fits inside the cell (width and height)
+        while (fz > 5 && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)) {
+          fz *= 0.93;
+          el.style.fontSize = Math.max(fz, 5) + "px";
+        }
+      });
     });
+    const restore = () => {
+      undo.splice(0).reverse().forEach(u => {
+        u[0].style[u[1]] = u[2];
+      });
+    };
 
     const old = document.title;
     document.title = (String(S.p.project || "").replace(/[\\/:*?"<>|]/g, "-").trim() || "Project") + ($("cut").style.display !== "none" ? " Cutting List" : " Truck plan");
     window.onafterprint = () => {
       document.title = old;
+      restore();
     };
     window.print();
     setTimeout(() => {
       document.title = old;
+      restore();
     }, 1500);
   };
 
