@@ -2795,6 +2795,10 @@ function cutHTML(p, rows, logo) {
 }
 
 function cutPage(p, rows, logo, slabPage) {
+  // Page 1 lists only the non-slab panel types (AWP / ACP / ARP); the slab page is SLAB only.
+  p = Object.assign({}, p, {
+    ptype: slabPage ? "SLAB" : String(p.ptype || "").toUpperCase().split(/[^A-Z]+/).filter(x => x && x !== "SLAB").join(" & ")
+  });
   const map = {};
   const ths = {};
   (rows || []).forEach(r => {
