@@ -2825,7 +2825,6 @@ function cutPage(p, rows, logo, slabPage, thick) {
   const lens = Object.keys(map).map(k => map[k])
     .sort((a, b) => b.len - a.len || a.t - b.t);
   const n = Math.max(PL_TABLE_MIN_ROWS, lens.length);
-  const mixed = Object.keys(ths).length > 1;
   const f2 = v => v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const il = (a, b, c, e, col, big) =>
     `<div class="il${big ? " big" : ""}"><b>${a}</b><span${a ? "" : ' style="border:0"'}>${esc(b ?? "")}</span><b class="r">${c}</b><span${!c ? ' style="border:0"' : col ? ` style="color:${col};font-weight:700"` : ""}>${esc(e ?? "")}</span></div>`;
@@ -2845,13 +2844,11 @@ function cutPage(p, rows, logo, slabPage, thick) {
       const q = r.q;
       const len = r.len;
       const lm = q * len / 1000;
-      const showT = mixed && r.t > 0;
-      const rem = showT ? r.t + "mm" : "";
       tq += q;
       tlm += lm;
-      tr += `<div>${q}</div><div>${len}</div><div>${f2(lm)}</div><div>${rem}</div>`;
+      tr += `<div>${q}</div><div>${len}</div><div>${f2(lm)}</div>`;
     } else {
-      tr += "<div></div><div></div><div></div><div></div>";
+      tr += "<div></div><div></div><div></div>";
     }
   }
 
@@ -2865,8 +2862,8 @@ function cutPage(p, rows, logo, slabPage, thick) {
     il("Thickness:", thText, "Panel Type:", slabPage ? "SLAB" : p.ptype, "#CC0000") +
     il("Width:", panelWidths(p).map(w => formatPanelWidthMM(String(w))).join(" & "), "Outer Skin:", outer) +
     il("", "", "Inner Skin:", inner) + gap +
-    `<div class="t4 h"><div>QUANTITY</div><div>LENGTH (mm)</div><div>LINEAR METER (m)</div><div>REMARKS</div></div>` +
-    `<div class="t4">${tr}</div>` + gap +
+    `<div class="t3 h"><div>QUANTITY</div><div>LENGTH (mm)</div><div>LINEAR METER (m)</div></div>` +
+    `<div class="t3">${tr}</div>` + gap +
     il("", "", "Quantity:", tq + " pcs.", "#CC0000") +
     il("", "", "Total Linear Length:", f2(tlm) + " lm", "#CC0000") +
     `<div class="sig"><div><b>Prepared by:</b><span>${esc(getStaffName(p, "prep"))}</span><i>Draftsman</i></div>` +
