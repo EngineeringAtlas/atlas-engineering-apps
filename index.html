@@ -1168,6 +1168,141 @@ body.dark {
 main .card > h3 { justify-content: flex-start !important; text-align: left; }
 main .card > h3 > button,
 main .card > h3 > span[style*="display:flex"] { margin-left: auto; }
+
+
+/* ==========================================================================
+   RESPONSIVE WORKSPACE — presentation and navigation only
+   Keeps the existing controls, IDs, event handlers and print sheets unchanged.
+   ========================================================================== */
+@media screen {
+  .app-header { min-height:68px; }
+  .brand-lockup { gap:12px; }
+  .brand-mark img { height:42px; }
+  .app-header .mode-switch button { white-space:nowrap; }
+  main { width:min(100%, 1440px); }
+  main .card { min-width:0; }
+  main .card table { max-width:100%; }
+  main .card:focus-within { scroll-margin-top:90px; }
+  button, input, select, textarea { touch-action:manipulation; }
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible,
+  textarea:focus-visible { outline:3px solid var(--ring); outline-offset:2px; }
+}
+@media screen and (max-width:760px) {
+  body { padding-bottom:calc(76px + env(safe-area-inset-bottom)); }
+  .app-header {
+    position:sticky; top:0; z-index:80;
+    min-height:62px; padding:9px 12px;
+    backdrop-filter:none; -webkit-backdrop-filter:none;
+    display:flex; flex-wrap:nowrap; align-items:center; gap:8px;
+  }
+  .brand-lockup { min-width:0; flex:1 1 auto; gap:9px; }
+  .brand-mark img { width:auto; height:38px; max-width:58px; object-fit:contain; }
+  .brand-copy { min-width:0; }
+  .brand-copy strong { font-size:10px; letter-spacing:.09em; line-height:1.25; }
+  .brand-copy span { display:none; }
+  .head-actions { flex:0 0 auto; margin:0; gap:5px; }
+  .app-header .head-actions button {
+    min-height:36px; padding:7px 9px; border-radius:9px;
+    font-size:10px; letter-spacing:.02em; white-space:nowrap;
+  }
+  .app-header #svw { font-size:0; width:38px; padding:0; }
+  .app-header #svw::before { content:"↓"; font-size:18px; }
+  .app-header #opw { font-size:0; width:36px; padding:0; }
+  .app-header #opw::before { content:"↥"; font-size:18px; }
+  .app-header #dm { font-size:0; width:36px; padding:0; }
+  .app-header #dm::before { content:"◐"; font-size:18px; }
+  .app-header .mode-switch {
+    position:fixed; z-index:1000; left:0; right:0; bottom:0; top:auto;
+    order:initial; width:100%; min-height:calc(64px + env(safe-area-inset-bottom));
+    margin:0; padding:7px 8px calc(7px + env(safe-area-inset-bottom));
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px;
+    align-items:stretch; justify-content:stretch;
+    background:rgba(255,255,255,.94); color:var(--text);
+    border:0; border-top:1px solid var(--line); border-radius:0;
+    box-shadow:0 -8px 24px rgba(16,24,40,.10);
+    backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+  }
+  body.dark .app-header .mode-switch {
+    background:rgba(22,22,22,.96); border-top-color:#353535;
+    box-shadow:0 -8px 24px rgba(0,0,0,.35);
+  }
+  .app-header .mode-switch button {
+    min-width:0; min-height:48px; margin:0; padding:5px 3px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:3px; border:1px solid transparent; border-radius:11px;
+    color:var(--muted); background:transparent; font-size:10px;
+    font-weight:750; line-height:1.15; letter-spacing:.015em;
+    text-transform:none; white-space:normal;
+  }
+  .app-header .mode-switch button::before {
+    display:block; font-size:18px; line-height:1; font-weight:500;
+  }
+  .app-header #m1::before { content:"▦"; }
+  .app-header #m2::before { content:"▤"; }
+  .app-header #m3::before { content:"▣"; }
+  .app-header .mode-switch button.on {
+    color:var(--accent-text); background:rgba(44,198,138,.16);
+    border-color:rgba(44,198,138,.24);
+  }
+  body.dark .app-header .mode-switch button.on {
+    color:#d7ffed; background:rgba(44,198,138,.17);
+    border-color:rgba(44,198,138,.3);
+  }
+  .app-header .mode-switch button.on::after { display:none; }
+  main { padding:14px 10px 28px; }
+  main > .card, #qt > .card, #qsecs > .card, #dt > .card {
+    padding:14px 12px; margin-bottom:12px; border-radius:13px;
+  }
+  main .card > h3, #qt .card > h3, #dt .card > h3 {
+    font-size:11px; letter-spacing:.065em; margin-bottom:13px;
+    flex-wrap:wrap; gap:7px;
+  }
+  .g { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  label,.pt { min-width:0; font-size:11px; }
+  main input, main select, main textarea { min-width:0; max-width:100%; padding:10px 9px; }
+  .cb { height:auto; min-height:36px; flex-wrap:wrap; }
+  .bar { gap:7px; }
+  .bar button, main .bar button { min-height:40px; padding:9px 11px; font-size:11px; }
+  .sum { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .sum div { min-width:0; padding:10px 11px; }
+  .sum b { font-size:19px; }
+  /* Keep dense data usable: scroll the table itself rather than squeezing columns. */
+  main .card > table, #qt table, #dt table {
+    display:block; width:100%; max-width:100%; overflow-x:auto;
+    -webkit-overflow-scrolling:touch; white-space:nowrap;
+  }
+  main .card > table th, main .card > table td,
+  #qt table th, #qt table td, #dt table th, #dt table td { white-space:nowrap; }
+  #qt table.bt { display:table; width:100%; table-layout:fixed; }
+  #qt table.bt th, #qt table.bt td { white-space:normal; overflow-wrap:anywhere; }
+  #qt table.bt td select, #qt table.bt td input { padding:8px 6px; }
+  #qt table.bt th { padding:8px 5px; font-size:9px; }
+  #qt table.bt td.sz { padding:0 4px; font-size:11px; }
+  #tot { width:100%; margin-left:0 !important; }
+  #pbox textarea { width:100% !important; }
+  .truck { overflow-x:auto; overscroll-behavior-x:contain; }
+  .truck > div { min-width:620px; }
+  #res > .bar, #qres > .bar, #dres > .bar {
+    position:sticky; bottom:calc(70px + env(safe-area-inset-bottom));
+    z-index:30; flex-wrap:wrap; background:var(--card-bg);
+  }
+  #res > .bar button, #qres > .bar button, #dres > .bar button {
+    flex:1 1 auto; min-width:calc(50% - 8px);
+  }
+  .pg { max-width:100%; }
+}
+@media screen and (max-width:390px) {
+  .brand-copy strong { font-size:9px; }
+  .app-header { gap:5px; padding-inline:8px; }
+  .app-header .head-actions { gap:3px; }
+  .g { grid-template-columns:minmax(0,1fr); }
+  .app-header .mode-switch button { font-size:9px; }
+}
+@media print {
+  body { padding-bottom:0 !important; }
+  .app-header .mode-switch { display:none !important; }
+}
+
 </style>
 </head>
 <body>
