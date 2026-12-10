@@ -672,29 +672,57 @@ td input:focus {
     flex: none;
   }
 }
+/* Dark mode: draw the date picker's calendar icon in white (works in Chrome / Edge / Safari; Firefox uses color-scheme) */
+body.dark { color-scheme: dark; }
+body.dark input[type="date"] { color-scheme: dark; }
+body.dark input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: none;
+  opacity: 1;
+  cursor: pointer;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='%23ffffff'%3E%3Cpath d='M3 1h2v1h6V1h2v1h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h1V1zm-1 5v7h12V6H2z'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+}
+#qt { display: none; }
+body.qm #qt { display: block; }
+body.qm .tk { display: none !important; }
+#qt table input, #qt table select { width: 100%; }
+#qt .sz { color: var(--muted); font-size: 12px; }
+#qt td.c, #qt th { text-align: center; }
+/* Quotation view: the shared Project info hides the packing-list-only fields (they stay in the Truck plan view) */
+body.qm #fi .pt,
+body.qm #fi label:has([data-k="outSkin"]),
+body.qm #fi label:has([data-k="inSkin"]),
+body.qm #fi label:has([data-k="prep"]),
+body.qm #fi label:has([data-k="chk"]),
+body.qm #fi label:has([data-k="po"]) { display: none; }
 </style>
 </head>
 <body>
 <header class="np">
-  <span>TRUCK PACKING PLANNER</span>
+  <span>TRUCK PLAN &amp; QUOTATION</span>
+  <span><button id="m1" class="on" type="button">Truck plan</button> <button id="m2" type="button">Quotation</button></span>
+  <span>
+    <button id="svw" type="button" title="Saves the truck plan and the quotation together">Save Project</button>
+    <button id="opw" type="button" title="Open any saved project file">Open</button>
+    <input type="file" id="ldw" accept=".json" hidden>
+  </span>
   <button id="dm" type="button" title="Toggle Dark / Light Mode">🌙 Dark Mode</button>
 </header>
 
 <main>
   <div class="card np">
-    <h3>Truck &amp; panel settings</h3>
-    <div class="g" id="fs"></div>
-  </div>
-
-  <div class="card np">
     <h3 style="display:flex;justify-content:space-between;align-items:center">
-      Project info (packing list header)
+      Project info
       <button id="cpi" type="button" style="text-transform:none">Clear</button>
     </h3>
     <div class="g" id="fi"></div>
   </div>
 
-  <div class="card np">
+  <div class="card np tk">
+    <h3>Truck &amp; panel settings</h3>
+    <div class="g" id="fs"></div>
+  </div>
+
+  <div class="card np tk">
     <h3>
       Panels
       <span style="text-transform:none;font-weight:400">
@@ -729,17 +757,40 @@ td input:focus {
   </div>
 
   <div class="bar np" style="margin:0 0 12px">
-    <button class="p" id="go" type="button">CREATE TRUCK PACKING</button>
-    <button id="sv" type="button">Save project</button>
-    <label style="flex-direction:row;gap:6px;align-items:center">
+    <button class="p tk" id="go" type="button">CREATE TRUCK PACKING</button>
+    <button id="sv" class="tk" type="button" title="Saves the truck plan only">Save project</button>
+    <label class="tk" style="flex-direction:row;gap:6px;align-items:center">
       Open <input type="file" id="ld" accept=".json">
     </label>
   </div>
 
-  <div id="msg"></div>
-  <div id="sum" class="sum np"></div>
+  <div id="qt">
+    <div class="card np"><h3>Quotation settings</h3><div class="g" id="qset"></div></div>
+    <div id="qsecs"></div>
+    <div class="bar np" style="margin:0 0 12px">
+      <button id="qaw" type="button">+ Wall</button>
+      <button id="qac" type="button">+ Ceiling</button>
+      <button id="qar" type="button">+ Roof</button>
+    </div>
+    <div class="card np" id="qtr"></div>
+    <div class="bar np" style="margin:0 0 12px"><button class="p" id="qgo" type="button">CREATE QUOTATION</button>
+      <button id="svq" type="button" title="Saves the quotation only">Save project</button>
+      <label style="flex-direction:row;gap:6px;align-items:center">
+        Open <input type="file" id="ldq" accept=".json">
+      </label></div>
+    <div id="qres" style="display:none">
+      <div class="bar np">
+        <button class="on" type="button">Material Summary</button>
+        <button id="qpr" type="button" style="margin-left:auto">Print / Save PDF</button>
+      </div>
+      <div id="qsum" style="margin-top:10px"></div>
+    </div>
+  </div>
 
-  <div id="res" style="display:none">
+  <div id="msg"></div>
+  <div id="sum" class="sum np tk"></div>
+
+  <div id="res" class="tk" style="display:none">
     <div class="bar np">
       <button id="t1" class="on" type="button">Truck plan</button>
       <button id="t2" type="button">Packing lists</button>
@@ -3230,14 +3281,17 @@ if (typeof document !== "undefined") {
     save();
   };
 
-  $("sv").onclick = async () => {
-    const name = (String(S.p.project || "").replace(/[\\/:*?"<>|]/g, "-").trim() || "Project") + " Truck plan.json";
-    const blob = new Blob([JSON.stringify(S)], { type: "application/json" });
+  // Three kinds of project file:  truck plan only  |  quotation only  |  whole project (both)
+  const INFO_KEYS = ["customer", "project", "location", "po", "prep", "chk", "prepCustom", "chkCustom", "ptype", "inSkin", "outSkin", "date"];
+  const fileBase = () => String(S.p.project || "").replace(/[\\/:*?"<>|]/g, "-").trim() || "Project";
+
+  const saveJSON = async (obj, name, desc) => {
+    const blob = new Blob([JSON.stringify(obj)], { type: "application/json" });
     if (window.showSaveFilePicker) {
       try {
         const h = await window.showSaveFilePicker({
           suggestedName: name,
-          types: [{ description: "Truck plan project", accept: { "application/json": [".json"] } }]
+          types: [{ description: desc, accept: { "application/json": [".json"] } }]
         });
         const w = await h.createWritable();
         await w.write(blob);
@@ -3253,14 +3307,40 @@ if (typeof document !== "undefined") {
     a.click();
   };
 
-  $("ld").onchange = e => {
+  $("sv").onclick = () => {
+    const o = Object.assign({}, S);
+    delete o.q;
+    saveJSON(Object.assign({ kind: "truck-plan" }, o), fileBase() + " Truck Plan.json", "Truck plan");
+  };
+
+  $("svq").onclick = () => {
+    const info = {};
+    INFO_KEYS.forEach(k => { info[k] = S.p[k]; });
+    saveJSON({ kind: "quotation", p: info, q: S.q }, fileBase() + " Quotation.json", "Quotation");
+  };
+
+  $("svw").onclick = () => {
+    saveJSON(Object.assign({ kind: "project" }, S), fileBase() + ".json", "Whole project (truck plan & quotation)");
+  };
+
+  const openProject = e => {
     const f = e.target.files[0];
     if (!f) return;
     const fr = new FileReader();
     fr.onload = () => {
       try {
         const o = JSON.parse(fr.result);
-        S = Object.assign(S, o);
+        const kind = o.kind;
+        delete o.kind;
+        if (kind === "quotation") {
+          if (!o.q) throw new Error("no quotation data");
+          Object.assign(S.p, o.p || {});
+          S.q = o.q;
+        } else {
+          S = Object.assign(S, o);
+        }
+        Qt.fix();
+        Qt.render();
         fields("fs", SET);
         fields("fi", INF);
         rowsUI();
@@ -3271,7 +3351,12 @@ if (typeof document !== "undefined") {
       }
     };
     fr.readAsText(f);
+    e.target.value = "";
   };
+  $("ld").onchange = openProject;
+  $("ldq").onchange = openProject;
+  $("ldw").onchange = openProject;
+  $("opw").onclick = () => $("ldw").click();
 
   let editingList = false;
 
@@ -3482,6 +3567,258 @@ if (typeof document !== "undefined") {
       $("msg").innerHTML = `<div class="err">TRUCK PACKING ERROR\n\n${esc(err.message)}</div>`;
     }
   };
+
+
+  // ==========================================================================
+  // QUOTATION - uses the same Project info (S.p) as the truck plan; its own data is stored in S.q,
+  // so "Save project" / "Open" keep both together.
+  // ==========================================================================
+  const Qt = (() => {
+    const x = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+    const en = v => { const n = parseFloat(String(v).toLowerCase().trim().replace(/mm/g, "").replace(/m/g, "").replace(/"/g, "").replace(/ /g, "")); return isNaN(n) ? 0 : n; };
+    const ru = (v, m) => (v <= 0 ? 0 : Math.ceil(v / m) * m);
+    const il = (a, b, c, e, col, big) =>
+      `<div class="il${big ? " big" : ""}"><b>${a}</b><span${a ? "" : ' style="border:0"'}>${esc(b ?? "")}</span><b class="r">${c}</b><span${!c ? ' style="border:0"' : col ? ` style="color:${col};font-weight:700"` : ""}>${esc(e ?? "")}</span></div>`;
+    const cc = { 150: "(50mm x 152mm x 50mm)", 100: "(50mm x 102mm x 50mm)", 75: "(50mm x 77mm x 50mm)", 50: "(50mm x 52mm x 50mm)" };
+    const WALL = {
+      "C-Capping (dynabolt)": { s: cc, h: [30, 0, 0, .25, 6, 0] },
+      "Outside Capping": { s: { 150: "(176mm x 76mm)", 100: "(126mm x 76mm)", 75: "(101mm x 51mm)", 50: "(76mm x 51mm)" }, h: [30, 0, 0, .25, 0, 0] },
+      "Inside Capping": { s: "(52mm x 52mm)", h: [30, 0, 0, .25, 0, 0] },
+      "C-Capping (tekscrew)": { s: cc, h: [30, 0, 0, .25, 0, 6] },
+      "Suspension Capping": { s: "(89mm x 100mm x 89mm)", h: [30, 0, 0, .25, 0, 0] }
+    };
+    const g1 = { 75: 1.22, 50: .915, 25: .61 };
+    const ROOF = {
+      "Ridge Roll": { s: g1, h: [27, 0, 20, .5] }, "Fascia Flashing": { s: g1, h: [25, 0, 12, .5] },
+      "Box Gutter": { s: g1, h: [40, 0, 0, 1] }, "Inside Gutter": { s: g1, h: [40, 0, 0, 1] },
+      "Wall Flashing": { s: { 100: 1.22, 75: .915, 50: .61, 25: .457 }, h: [25, 20, 12, .5] },
+      "End Cap": { s: { 75: .152, 50: .152, 25: .152 }, h: [20, 0, 0, .25] },
+      "Valley Gutter": { s: { 50: .122, 25: .122 }, h: [27, 0, 0, .5] },
+      "Capping": { s: { 150: 1.22, 100: .915, 75: .61, 50: .457, 25: .406 }, h: [30, 20, 0, .5] }
+    };
+    const db = s => (s.t === "Roof" ? ROOF : WALL);
+    const size = (s, n) => { const d = db(s)[n]; if (!d) return ""; return typeof d.s === "object" ? (d.s[s.thk] ?? "") : d.s; };
+    const hwOf = (s, n) => {
+      const d = db(s)[n];
+      if (!d || (s.t === "Ceiling" && !/^(Outside|Inside) Capping$/.test(n))) return [0, 0, 0, 0, 0, 0];
+      const h = d.h.concat([0, 0]).slice(0, 6);
+      if (s.t !== "Wall") h[4] = h[5] = 0;
+      // Hardware per bended piece depends on the piece length: 3.00 m = 30 blind rivets / 6 dynabolts, 2.44 m = 24 / 5.
+      if (String(S.q.len) === "2.44" && s.t !== "Roof") {
+        if (h[0] === 30) h[0] = 24;
+        if (h[4] === 6) h[4] = 5;
+      }
+      return h;
+    };
+    const HD = { "BLIND RIVET": "Blind Rivet 5/32 x 3/8", "TOX #6": "Tox with metal screw #6", "TYPE S": "Type S screw 10x20m", "SILICON": "Silicon Sealant (tube)", "DYNABOLT": 'Dynabolt 5/16 x 2 1/2"', "TOUCH-UP PAINT": "Touch-Up paint (can)" };
+    const RND = { "BLIND RIVET": 100, "TEKSCREW": 5, "TOX #6": 5, "TYPE S": 10, "SILICON": 1, "DYNABOLT": 5 };
+
+    const skin = (v, roof) => (v === "A" ? (roof ? "Alu Craft" : "0.4mm") : v ? v + "mm" : "0.4mm");
+    const DEFROWS = {
+      Wall: ["C-Capping (dynabolt)", "Inside Capping", "Outside Capping"],
+      Ceiling: ["Inside Capping", "Outside Capping"],
+      Roof: ["", "", ""]
+    };
+    const mk = t => {
+      const R = t === "Roof";
+      return { t, on: true, thk: R ? 25 : 100, out: skin(S.p.outSkin, R), inn: R ? "Alu Craft" : skin(S.p.inSkin, R), bt: 0.5, lm: "", ps: 0.6, ew: 1, spl: 3, rows: (DEFROWS[t] || DEFROWS.Wall).map(n => ({ n, q: "" })) };
+    };
+    const fresh = () => ({ len: "3.00", lenR: "2.44", tr: false, trT: 50, rope: 3.5, mush: 12, runs: ["", "", "", "", ""], secs: [mk("Wall")] });
+    const fix = () => {
+      const q = Object.assign(fresh(), S.q || {});
+      if (S.q && !S.q.lenR) q.lenR = q.len; // older files: roof used the single length
+      q.secs = (Array.isArray(q.secs) ? q.secs : []).map(s => Object.assign(mk(s.t || "Wall"), s, { rows: s.rows && s.rows.length ? s.rows : mk(s.t || "Wall").rows }));
+      if (!Array.isArray(q.runs)) q.runs = String(q.runs || "").split(/[\s,;]+/).filter(Boolean);
+      while (q.runs.length < 5) q.runs.push("");
+      S.q = q;
+    };
+
+    function calc() {
+      const q = S.q, P = [], B = new Map(), H = new Map();
+      const add = (k, v) => { if (v > 0) H.set(k, (H.get(k) || 0) + v); };
+      q.secs.forEach(s => {
+        if (!s.on) return;
+        const e = s.t === "Roof" ? "1000mm" : "1150mm", t = en(s.thk) > 0 ? String(en(s.thk)) : String(s.thk);
+        P.push({ s, t, e, d: `${s.t} - PIR sandwich panel, ${t}mm thick PIR core, ${s.out} outer skin / ${s.inn} inner skin - ${e} effective width` });
+        const tot = [0, 0, 0, 0, 0, 0];
+        s.rows.forEach(r => {
+          const n = x(r.q);
+          if (!r.n || n <= 0) return;
+          const nm = /^c-capping/i.test(r.n.trim()) ? "C-CAPPING" : r.n.trim();
+          const k = [nm.toUpperCase(), String(size(s, r.n)).trim().toUpperCase(), String(s.bt).trim().toUpperCase(), String(s.t === "Roof" ? q.lenR : q.len)].join("|");
+          B.set(k, (B.get(k) || 0) + n);
+          hwOf(s, r.n).forEach((v, i) => { tot[i] += v * n; });
+        });
+        add("BLIND RIVET", tot[0]); add("TOX #6", tot[1]); add("TYPE S", tot[2]); add("SILICON", tot[3]); add("DYNABOLT", tot[4]);
+        if (s.t === "Wall") add("TEKSCREW|Tekscrew steel", tot[5]);
+        if (s.t === "Roof") {
+          const n = Math.ceil(x(s.lm) / (x(s.ps) * 1) * x(s.spl) * 1.01 / 10) * 10;
+          if (isFinite(n)) add("TEKSCREW|Tekscrew steel" + (en(s.thk) === 25 ? " (12x90)" : en(s.thk) === 50 ? " (12x120)" : ""), n);
+          add("TOUCH-UP PAINT", Math.ceil(x(s.lm) / 500));
+        }
+      });
+      const bl = [...B].map(([k, n]) => {
+        const [nm, sz, th, ln] = k.split("|");
+        const multi = /^\(.*\)$/.test(sz) || /\d\s*(mm|m)?\s*x\s*\d/i.test(sz);
+        const st = multi ? sz.toLowerCase() : en(sz).toFixed(3) + "m";
+        const nn = nm === "C-CAPPING" ? "C - Capping" : nm.toLowerCase().replace(/\w\S*/g, w => w[0].toUpperCase() + w.slice(1));
+        return { q: n, d: `${nn} ${en(th) > 0 ? en(th).toFixed(2) : th}mm x ${st} x ${x(ln).toFixed(2)}m` };
+      }).sort((a, b) => b.q - a.q);
+      const hl = [...H].map(([k, v]) => {
+        const u = k.toUpperCase(), m = Object.keys(RND).find(z => u.includes(z));
+        if (m) v = ru(v, RND[m]);
+        return { q: v, d: u.includes("TEKSCREW|") ? k.slice(k.indexOf("|") + 1) : (HD[k] || k) };
+      }).sort((a, b) => b.q - a.q);
+      let ot = [];
+      if (q.tr) {
+        let pcs = 0, bk = 0;
+        q.runs.map(parseFloat).filter(n => n > 0).forEach(v => {
+          pcs += Math.ceil(v / 6);
+          const r = v % 6;
+          bk += Math.floor(v / 6) * 5 + (r === 0 ? 0 : r <= 2 ? 2 : r <= 4 ? Math.ceil(r) : 5);
+        });
+        const mu = x(q.mush), g4 = bk + mu;
+        ot = [[pcs, "T-Runner (6m)"], [g4, "Turn Buckle"], [g4 * 4, "U-Bolts"], [Math.ceil(x(q.rope) * (bk + mu) * 1.2 / 25) * 25 + " m", "Steel Rope"], [mu, `Mushroom Bolts (${q.trT} mm)`]]
+          .filter(i => parseFloat(i[0]) > 0).map(i => ({ q: i[0], d: i[1] }));
+      }
+      return { P, bl, hl, ot };
+    }
+
+    function sumHTML() {
+      const { P, bl, hl, ot } = calc();
+      const cols = "grid-template-columns:90px 1fr 120px";
+      const cell = (t, st) => `<div style="height:auto;min-height:25px;line-height:1.35;padding:4px 6px;overflow:visible;${st || ""}">${t}</div>`;
+      const line = (a, b, c, st) => `<div class="t3" style="${cols}">${cell(a, st)}${cell(b, "text-align:left;" + (st || ""))}${cell(c, st)}</div>`;
+      const sec = t => line("", t, "", "background:#d9d9d9;font-weight:700;");
+      const list = a => a.map(i => line(esc(i.q), esc(i.d), "")).join("");
+      let h = `<div class="t3 h" style="${cols}"><div>Item / Quantity</div><div>Product Description</div><div>Total Linear Meter</div></div>` + sec("Panel:");
+      P.forEach(p => {
+        let d = esc(p.d);
+        [p.s.t, p.t + "mm", p.e].forEach(w => { d = d.replace(w, "<b>" + w + "</b>"); });
+        h += line("1 LOT", d, x(p.s.lm).toFixed(3));
+      });
+      h += sec("Bended Materials:") + list(bl) + sec("Hardware Accessories:") + list(hl);
+      if (S.q.tr) h += sec("Other Accessories:") + list(ot);
+      return `<section class="pg" style="min-height:0">` +
+        (DEFAULT_LOGO ? `<img class="logo" style="height:${LOGO_PX}px" src="${DEFAULT_LOGO}">` : "") +
+        `<div class="plt">Material Summary</div>` +
+        il("Customer:", S.p.customer, "Date:", formatCutDate(S.p.date), null, true) +
+        il("Project:", S.p.project, "", "", null, true) +
+        il("Location:", S.p.location, "", "", null, true) +
+        `<div style="height:8px"></div>` + h + `</section>`;
+    }
+
+    const opt = (a, v) => a.map(o => `<option${String(o) === String(v) ? " selected" : ""}>${esc(o)}</option>`).join("");
+    const inp = (p, v, ty, extra) => `<input data-p="${p}" type="${ty || "text"}" value="${esc(v)}" ${extra || ""}>`;
+    const live = () => { if ($("qres").style.display !== "none") $("qsum").innerHTML = sumHTML(); };
+
+    function render() {
+      const q = S.q;
+      $("qset").innerHTML = `<label>Wall / Ceiling bended piece length (m)<select data-p="len">${opt(["3.00", "2.44"], q.len)}</select></label>
+        <label>Roof bended piece length (m)<select data-p="lenR">${opt(["3.00", "2.44"], q.lenR)}</select></label>
+        <label>T-Runner / other accessories<select data-p="tr" data-b="1">${opt(["No", "Yes"], q.tr ? "Yes" : "No")}</select></label>`;
+      $("qsecs").innerHTML = q.secs.map((s, i) => {
+        const k = `secs.${i}.`, R = s.t === "Roof", skins = ["0.4mm", "0.5mm", "0.6mm"].concat(R ? ["Alu Craft"] : []);
+        return `<div class="card np"><h3 style="display:flex;justify-content:space-between;align-items:center">${s.t} ${i + 1}
+          <span style="text-transform:none;font-weight:400;display:flex;gap:10px;align-items:center">
+          <label style="flex-direction:row;align-items:center;gap:4px">${inp(k + "on", s.on, "checkbox", (s.on ? "checked " : "") + 'data-b="1" style="width:auto"')} Include</label>
+          <button type="button" data-a="del:${i}">Remove</button></span></h3>
+          <div class="g"><label>Panel thickness (mm)<select data-p="${k}thk">${opt(R ? [25, 50] : [50, 75, 100, 150], s.thk)}</select></label>
+          <label>Outer skin<select data-p="${k}out">${opt(skins, s.out)}</select></label>
+          <label>Inner skin<select data-p="${k}inn">${opt(skins, s.inn)}</select></label>
+          <label>Bended sheet thickness (mm)${inp(k + "bt", s.bt, "number", 'step="0.05"')}</label>
+          <label>Linear meter${inp(k + "lm", s.lm, "number", 'step="any"')}</label>
+          ${R ? `<label>Purlin spacing (m)${inp(k + "ps", s.ps, "number", 'step="any"')}</label><label>Screws per line${inp(k + "spl", s.spl, "number")}</label>` : ""}</div>
+          <table style="margin-top:8px"><thead><tr><th>Bended / accessory</th><th>Size</th><th style="width:100px">Quantity</th></tr></thead><tbody>
+          ${s.rows.map((r, j) => `<tr><td><select data-p="${k}rows.${j}.n" data-b="1"><option value=""></option>${opt(Object.keys(db(s)), r.n)}</select></td><td class="sz">${esc(r.n ? size(s, r.n) : "")}</td><td>${inp(k + "rows." + j + ".q", r.q, "number", 'step="any"')}</td></tr>`).join("")}</tbody></table>
+          <div class="bar"><button type="button" data-a="row:${i}">+ Add row</button></div></div>`;
+      }).join("");
+      $("qtr").style.display = q.tr ? "" : "none";
+      $("qtr").innerHTML = `<h3>T-Runner</h3><div class="g"><label>Thickness (mm)<select data-p="trT">${opt([50, 75, 100, 150], q.trT)}</select></label>
+        <label>Steel rope per unit${inp("rope", q.rope, "number", 'step="any"')}</label><label>Mushroom bolts (pcs)${inp("mush", q.mush, "number")}</label></div>
+        <table style="margin-top:8px"><thead><tr><th>Description</th><th>Length (m)</th><th style="width:80px">Qty</th><th style="width:60px">Unit</th></tr></thead><tbody>
+        ${q.runs.map((v, j) => `<tr><td>T-Runner</td><td>${inp("runs." + j, v, "number", 'step="any" data-ri="' + j + '"')}</td><td class="c" id="rq${j}"></td><td class="c">pcs</td></tr>`).join("")}
+        <tr><th>Total</th><th id="rtl"></th><th id="rtq"></th><th>pcs</th></tr></tbody></table>
+        <div class="bar"><button type="button" data-a="runadd">+ Add row</button><button type="button" data-a="runclr">Clear lengths</button>
+        <span class="sz">Tip: copy a column of lengths from Excel or Google Sheets and paste it into a Length cell.</span></div>`;
+      runTotals();
+      live();
+    }
+
+    function runTotals() {
+      let tl = 0, tq = 0;
+      S.q.runs.forEach((v, j) => {
+        const n = x(v), c = $("rq" + j);
+        if (c) c.textContent = n > 0 ? Math.ceil(n / 6) : "";
+        if (n > 0) { tl += n; tq += Math.ceil(n / 6); }
+      });
+      if ($("rtl")) { $("rtl").textContent = tl ? tl.toFixed(3) : ""; $("rtq").textContent = tq || ""; }
+    }
+
+    const setp = (p, v) => { const a = p.split("."); let o = S.q; for (let i = 0; i < a.length - 1; i++) o = o[a[i]]; o[a[a.length - 1]] = v; };
+    const root = $("qt");
+    const onev = e => {
+      const t = e.target, p = t.dataset && t.dataset.p;
+      if (!p) return;
+      let v = t.type === "checkbox" ? t.checked : t.value;
+      if (p === "tr") v = v === "Yes";
+      if (/\.thk$|^trT$/.test(p)) v = Number(v);
+      setp(p, v);
+      if (e.type === "change" && (t.dataset.b || t.tagName === "SELECT")) render();
+      else { runTotals(); live(); }
+    };
+    root.addEventListener("input", onev);
+    root.addEventListener("change", onev);
+    root.addEventListener("click", e => {
+      const b = e.target.closest("[data-a]");
+      if (!b) return;
+      const [a, i] = b.dataset.a.split(":");
+      if (a === "del") S.q.secs.splice(+i, 1);
+      else if (a === "row") S.q.secs[+i].rows.push({ n: "", q: "" });
+      else if (a === "runadd") S.q.runs.push("");
+      else if (a === "runclr") S.q.runs = ["", "", "", "", ""];
+      render();
+    });
+    root.addEventListener("paste", e => {
+      const t = e.target;
+      if (!t.dataset || t.dataset.ri === undefined) return;
+      const v = (e.clipboardData || window.clipboardData).getData("text").split(/\r?\n|\t/).map(a => a.trim()).filter(a => a !== "");
+      if (v.length < 2) return;
+      e.preventDefault();
+      const j = +t.dataset.ri;
+      v.forEach((a, k) => { S.q.runs[j + k] = a; });
+      for (let k = 0; k < S.q.runs.length; k++) if (S.q.runs[k] === undefined) S.q.runs[k] = "";
+      render();
+    });
+    $("qaw").onclick = () => { S.q.secs.push(mk("Wall")); render(); };
+    $("qac").onclick = () => { S.q.secs.push(mk("Ceiling")); render(); };
+    $("qar").onclick = () => { S.q.secs.push(mk("Roof")); render(); };
+    $("qgo").onclick = () => { $("qres").style.display = ""; $("qsum").innerHTML = sumHTML(); };
+    $("qpr").onclick = () => {
+      let ps = document.getElementById("pgs");
+      if (!ps) { ps = document.createElement("style"); ps.id = "pgs"; document.head.appendChild(ps); }
+      ps.textContent = "@page{size:letter portrait;margin:.25in}";
+      const old = document.title;
+      document.title = (String(S.p.project || "").replace(/[\\/:*?"<>|]/g, "-").trim() || "Project") + " Quotation";
+      window.onafterprint = () => { document.title = old; };
+      window.print();
+      setTimeout(() => { document.title = old; }, 1500);
+    };
+
+    // Mode switch (Truck plan / Quotation)
+    const setMode = m => {
+      document.body.classList.toggle("qm", m === 2);
+      $("m1").className = m === 1 ? "on" : "";
+      $("m2").className = m === 2 ? "on" : "";
+      if (m === 2) live();
+    };
+    $("m1").onclick = () => setMode(1);
+    $("m2").onclick = () => setMode(2);
+
+    fix();
+    render();
+    return { fix, render };
+  })();
 
   fields("fs", SET);
   fields("fi", INF);
