@@ -986,6 +986,183 @@ body.dark .sum b { color:#e6e6e6; }
   }
 }
 
+
+/* ==========================================================================
+   MODERN WEBSITE THEME  (presentation only: markup, ids and logic are untouched)
+   Printed documents (.pg pages) are not restyled.
+   ========================================================================== */
+:root {
+  --ring: rgba(44,198,138,.28);
+  --surface-2: #f7f8fa;
+  --line: #e6e9ee;
+  --sh-sm: 0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.06);
+  --sh-md: 0 4px 12px rgba(16,24,40,.06), 0 12px 32px rgba(16,24,40,.07);
+  --ease: cubic-bezier(.22,.8,.3,1);
+}
+body.dark {
+  --ring: rgba(44,198,138,.35);
+  --surface-2: #202020;
+  --line: #2b2b2b;
+  --sh-sm: 0 1px 2px rgba(0,0,0,.4);
+  --sh-md: 0 6px 18px rgba(0,0,0,.45);
+}
+@keyframes mt-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes mt-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mt-line { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+@media screen {
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: Inter, "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    font-size: 14px; line-height: 1.45; -webkit-font-smoothing: antialiased;
+    background:
+      radial-gradient(900px 420px at 8% -120px, rgba(44,198,138,.10), transparent 70%),
+      radial-gradient(700px 380px at 100% -80px, rgba(80,120,255,.07), transparent 70%),
+      var(--bg);
+    background-attachment: fixed;
+    transition: background-color .25s ease, color .25s ease;
+  }
+  ::selection { background: rgba(44,198,138,.3); }
+  * { scrollbar-width: thin; scrollbar-color: #b9bfc8 transparent; }
+  *::-webkit-scrollbar { width: 10px; height: 10px; }
+  *::-webkit-scrollbar-thumb { background: #c3c8d0; border-radius: 10px; border: 2px solid transparent; background-clip: content-box; }
+
+  /* ---------- header: sticky glass bar ---------- */
+  .app-header {
+    position: sticky; top: 0; z-index: 50;
+    min-height: 64px; padding: 8px clamp(16px,3vw,38px); gap: 18px;
+    background: linear-gradient(180deg, rgba(34,39,50,.94), rgba(26,30,39,.92));
+    backdrop-filter: saturate(160%) blur(14px); -webkit-backdrop-filter: saturate(160%) blur(14px);
+    border-bottom: 1px solid rgba(255,255,255,.07);
+    box-shadow: 0 8px 24px rgba(10,14,22,.18);
+  }
+  body.dark .app-header { background: rgba(14,14,14,.88); }
+  .brand-mark img { height: 44px; transition: transform .35s var(--ease); }
+  .brand-lockup:hover .brand-mark img { transform: scale(1.05) rotate(-2deg); }
+  .brand-copy strong { letter-spacing: .14em; }
+  .app-header .mode-switch { margin-left: 26px; gap: 6px; }
+  .app-header .mode-switch button {
+    padding: 0 16px; border-radius: 10px; margin: 8px 0; color: #aeb5c0;
+    transition: color .2s ease, background-color .2s ease;
+  }
+  .app-header .mode-switch button:hover { background: rgba(255,255,255,.07); color: #fff; }
+  .app-header .mode-switch button.on { background: rgba(255,255,255,.09); color: #fff; }
+  .app-header .mode-switch button.on::after {
+    left: 16px; right: 16px; bottom: 5px; height: 2px; border-radius: 2px;
+    background: var(--accent); transform-origin: left; animation: mt-line .35s var(--ease);
+  }
+  .head-actions button {
+    border-radius: 10px; padding: 9px 14px; border: 1px solid rgba(255,255,255,.12);
+    background: rgba(255,255,255,.05); color: #eef0f3;
+    transition: background-color .2s ease, transform .15s ease, border-color .2s ease;
+  }
+  .head-actions button:hover { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.22); transform: translateY(-1px); }
+  .head-actions #svw { background: var(--accent); color: var(--accent-text); border-color: transparent; font-weight: 750; }
+  .head-actions #svw:hover { background: var(--accent-hover); }
+
+  /* ---------- layout & cards ---------- */
+  main { max-width: 1320px; padding: 28px clamp(14px,2.5vw,32px) 80px; }
+  main > .card, #qt > .card, #dt > .card, #qsecs > .card {
+    border: 1px solid var(--line); border-top: 1px solid var(--line);
+    border-radius: 18px; padding: 22px 24px; margin-bottom: 18px;
+    background: var(--card-bg); box-shadow: var(--sh-sm);
+    transition: box-shadow .3s var(--ease), border-color .3s ease, transform .3s var(--ease);
+  }
+  main > .card { animation: mt-rise .5s var(--ease) both; }
+  main > .card:nth-of-type(2) { animation-delay: .05s; }
+  main > .card:nth-of-type(3) { animation-delay: .1s; }
+  main > .card:hover, #qt > .card:hover, #dt > .card:hover, #qsecs > .card:hover { box-shadow: var(--sh-md); }
+  body.qm #qt, body.dm #dt, #qres, #res, #dres { animation: mt-fade .4s ease both; }
+  body.qm #qt > *, body.dm #dt > * { animation: mt-rise .45s var(--ease) both; }
+
+  main .card > h3, #qt .card > h3, #dt .card > h3 {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 12px; font-weight: 800; letter-spacing: .09em; color: var(--text); margin: 0 0 18px;
+  }
+  main .card > h3::before {
+    content: ""; width: 4px; height: 16px; border-radius: 4px; flex: none;
+    background: linear-gradient(180deg, var(--accent), #1fa371);
+  }
+  .g { gap: 16px; }
+  label, .pt { font-size: 12px; font-weight: 600; gap: 7px; letter-spacing: .01em; }
+
+  /* ---------- controls ---------- */
+  main input, main select, main textarea, main button {
+    border-radius: 11px; border: 1px solid var(--input-border);
+    transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease, transform .15s ease, color .18s ease;
+  }
+  main input, main select, main textarea { background: var(--input-bg); padding: 10px 13px; }
+  main input:hover:not(:disabled), main select:hover:not(:disabled), main textarea:hover { border-color: #b4bbc6; }
+  main input:focus, main select:focus, main textarea:focus {
+    border-color: var(--accent); box-shadow: 0 0 0 4px var(--ring); background: var(--card-bg);
+  }
+  main button { padding: 10px 16px; font-weight: 650; background: var(--btn-bg); box-shadow: var(--sh-sm); }
+  main button:hover { background: var(--btn-hover); transform: translateY(-1px); box-shadow: 0 4px 10px rgba(16,24,40,.08); }
+  main button:active { transform: translateY(0) scale(.98); box-shadow: none; }
+  main button.p {
+    background: linear-gradient(135deg, #34d399, #1fa371); color: #04261a; border: 0; letter-spacing: .04em;
+    padding: 12px 22px; box-shadow: 0 6px 16px rgba(31,163,113,.32);
+  }
+  main button.p:hover { background: linear-gradient(135deg, #3ee0a6, #22b07b); box-shadow: 0 10px 22px rgba(31,163,113,.38); }
+  input[type="checkbox"] { width: 17px; height: 17px; border-radius: 5px; transition: transform .15s ease; }
+  input[type="checkbox"]:active { transform: scale(.85); }
+  .ck { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-2); cursor: pointer; transition: border-color .2s, background-color .2s; }
+  .ck:hover { border-color: var(--accent); }
+  input[type="file"]::file-selector-button {
+    border: 1px solid var(--input-border); background: var(--btn-bg); color: var(--text);
+    border-radius: 8px; padding: 6px 12px; margin-right: 10px; font: inherit; cursor: pointer; transition: background-color .2s;
+  }
+  input[type="file"]::file-selector-button:hover { background: var(--btn-hover); }
+
+  /* ---------- tables ---------- */
+  table { border-radius: 14px; border: 1px solid var(--line); background: var(--card-bg); }
+  th, td { border-color: var(--line); }
+  main .card table thead th {
+    background: var(--surface-2); color: var(--muted); font-size: 11px; letter-spacing: .06em;
+    text-transform: uppercase; padding: 12px 10px; border-bottom: 1px solid var(--line);
+  }
+  tbody tr { transition: background-color .15s ease; }
+  tbody tr:hover > td:not(.sel):not(.selh) { background: rgba(44,198,138,.06); }
+  td input, td select { border-radius: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none; }
+  td input:focus, td select:focus { box-shadow: inset 0 0 0 2px var(--accent) !important; }
+  td.rh, td .rh { color: var(--muted); font-weight: 650; }
+  td button { box-shadow: none !important; background: transparent; color: var(--muted); border-radius: 8px; padding: 4px 8px; }
+  td button:hover { background: rgba(229,72,77,.12); color: #e5484d; }
+  #qt td.sz { background: var(--surface-2); }
+
+  /* ---------- action bars (sticky, glass) ---------- */
+  main .bar.np[style*="margin:0 0 12px"] {
+    position: sticky; bottom: 14px; z-index: 20; padding: 12px 14px; margin: 0 0 18px !important;
+    background: color-mix(in srgb, var(--card-bg) 82%, transparent);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--sh-md);
+  }
+  main #res > .bar, main #qres > .bar, main #dres > .bar { border-radius: 14px; box-shadow: var(--sh-sm); }
+  .err { border-radius: 12px; animation: mt-rise .3s var(--ease); }
+  .sum div { border-radius: 14px; transition: transform .2s var(--ease), box-shadow .2s ease; }
+  .sum div:hover { transform: translateY(-2px); box-shadow: var(--sh-md); }
+  main .sum div { border-top: 1px solid var(--line); background: var(--surface-2); }
+
+  /* result sheets keep their paper look, just lifted off the page */
+  #plan .pg, #lists .pg, #cut .pg, #qsum .pg, #dsum .pg { box-shadow: var(--sh-md); border-radius: 6px; transition: box-shadow .3s ease; }
+
+  @media (max-width: 760px) {
+    main { padding: 16px 12px 70px; }
+    main > .card, #qt > .card, #qsecs > .card, #dt > .card { padding: 16px; border-radius: 14px; }
+    main .bar.np[style*="margin:0 0 12px"] { bottom: 8px; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* Header text: all uppercase */
+.app-header .mode-switch button,
+.app-header .head-actions button,
+.app-header .brand-copy span { text-transform: uppercase; letter-spacing: .07em; }
+.app-header .mode-switch button { font-size: 12px; }
+.app-header .head-actions button { font-size: 11.5px; }
+.app-header .brand-copy span { font-size: 10.5px; letter-spacing: .12em; }
 </style>
 </head>
 <body>
@@ -998,9 +1175,9 @@ body.dark .sum b { color:#e6e6e6; }
     </div>
   </div>
   <nav class="mode-switch" aria-label="Workspace">
-    <button id="m1" class="on" type="button">TRUCK PLAN</button>
-    <button id="m2" type="button">QUOTATION</button>
-    <button id="m3" type="button">DOOR SUMMARY</button>
+    <button id="m1" class="on" type="button">Truck plan</button>
+    <button id="m2" type="button">Quotation</button>
+    <button id="m3" type="button">Door summary</button>
   </nav>
   <div class="head-actions">
     <button id="svw" type="button" title="Saves the truck plan, the quotation and the door summary together">Save Project</button>
@@ -4141,7 +4318,7 @@ if (typeof document !== "undefined") {
       const R = t === "Roof";
       return { t, on: true, thk: R ? 25 : 100, out: skin(S.p.outSkin, R), inn: R ? "Alu Craft" : skin(S.p.inSkin, R), bt: 0.5, lm: "", ps: 0.6, ew: 1, spl: 3, rows: (DEFROWS[t] || DEFROWS.Wall).map(n => ({ n, q: "" })) };
     };
-    const fresh = () => ({ len: "3.00", lenR: "2.44", tr: false, trT: 50, rope: 3.5, mush: 12, runs: ["", "", "", "", ""], secs: [mk("Wall")] });
+    const fresh = () => ({ len: "3.00", lenR: "2.44", cs: false, csr: 20, tr: false, trT: 50, rope: 3.5, mush: 12, runs: ["", "", "", "", ""], secs: [mk("Wall")] });
     const fix = () => {
       const q = Object.assign(fresh(), S.q || {});
       if (S.q && !S.q.lenR) q.lenR = q.len; // older files: roof used the single length
@@ -4153,6 +4330,9 @@ if (typeof document !== "undefined") {
 
     function calc() {
       const q = S.q, P = [], B = new Map(), H = new Map();
+      // Cold storage: extra silicon sealant tubes = total linear meter of all included walls, ceilings and roofs / meters per tube (rounded up)
+      const lmAll = q.secs.reduce((t, s) => t + (s.on ? x(s.lm) : 0), 0);
+      const csn = q.cs && x(q.csr) > 0 && lmAll > 0 ? Math.ceil(lmAll / x(q.csr)) : 0;
       const add = (k, v) => { if (v > 0) H.set(k, (H.get(k) || 0) + v); };
       q.secs.forEach(s => {
         if (!s.on) return;
@@ -4175,6 +4355,7 @@ if (typeof document !== "undefined") {
           add("TOUCH-UP PAINT", Math.ceil(x(s.lm) / 500));
         }
       });
+      if (csn > 0) add("SILICON", csn); // cold storage sealant joins the normal Silicon Sealant (tube) line
       const bl = [...B].map(([k, n]) => {
         const [nm, sz, th, ln] = k.split("|");
         const multi = /^\(.*\)$/.test(sz) || /\d\s*(mm|m)?\s*x\s*\d/i.test(sz);
@@ -4234,7 +4415,9 @@ if (typeof document !== "undefined") {
       const q = S.q;
       $("qset").innerHTML = `<label>Wall / Ceiling bended piece length (m)<select data-p="len">${opt(["3.00", "2.44"], q.len)}</select></label>
         <label>Roof bended piece length (m)<select data-p="lenR">${opt(["3.00", "2.44"], q.lenR)}</select></label>
-        <label>T-Runner / other accessories<select data-p="tr" data-b="1">${opt(["No", "Yes"], q.tr ? "Yes" : "No")}</select></label>`;
+        <label>T-Runner / other accessories<select data-p="tr" data-b="1">${opt(["No", "Yes"], q.tr ? "Yes" : "No")}</select></label>
+        <label>Cold storage<select data-p="cs" data-b="1">${opt(["No", "Yes"], q.cs ? "Yes" : "No")}</select></label>
+        ${q.cs ? `<label>Linear meter per sealant tube${inp("csr", q.csr, "number", 'step="any" min="0"')}</label>` : ""}`;
       $("qsecs").innerHTML = q.secs.map((s, i) => {
         const k = `secs.${i}.`, R = s.t === "Roof", skins = ["0.4mm", "0.5mm", "0.6mm"].concat(R ? ["Alu Craft"] : []);
         return `<div class="card np"><h3 style="display:flex;justify-content:space-between;align-items:center">${s.t} ${i + 1}
@@ -4279,7 +4462,7 @@ if (typeof document !== "undefined") {
       const t = e.target, p = t.dataset && t.dataset.p;
       if (!p) return;
       let v = t.type === "checkbox" ? t.checked : t.value;
-      if (p === "tr") v = v === "Yes";
+      if (p === "tr" || p === "cs") v = v === "Yes";
       if (/\.thk$|^trT$/.test(p)) v = Number(v);
       setp(p, v);
       if (e.type === "change" && (t.dataset.b || t.tagName === "SELECT")) render();
