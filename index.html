@@ -1303,6 +1303,182 @@ main .card > h3 > span[style*="display:flex"] { margin-left: auto; }
   .app-header .mode-switch { display:none !important; }
 }
 
+
+
+/* Final refinements: portrait printing and consistent mobile header alignment */
+@media screen and (max-width:760px) {
+  .app-header {
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    row-gap:8px;
+  }
+  .app-header .brand-lockup {
+    display:flex;
+    align-items:center;
+    align-self:center;
+    min-height:44px;
+    flex:1 1 auto;
+  }
+  .app-header .brand-mark {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    height:44px;
+    flex:0 0 auto;
+  }
+  .app-header .brand-mark img {
+    display:block;
+    width:auto;
+    height:40px;
+    max-width:72px;
+    object-fit:contain;
+    object-position:center;
+  }
+  .app-header .head-actions {
+    display:flex;
+    align-items:center;
+    align-self:center;
+    flex:0 0 auto;
+    height:44px;
+    margin:0 0 0 auto;
+  }
+  .app-header .head-actions button {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-height:36px;
+    line-height:1.15;
+    white-space:nowrap;
+  }
+  .app-header #dm { min-height:36px; }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 6mm;
+  }
+  html, body {
+    width:auto !important;
+    min-width:0 !important;
+    margin:0 !important;
+    padding:0 !important;
+    background:#fff !important;
+    color:#000 !important;
+    overflow:visible !important;
+  }
+  main {
+    width:100% !important;
+    max-width:none !important;
+    margin:0 !important;
+    padding:0 !important;
+  }
+  .pg {
+    width:680px !important;
+    max-width:100% !important;
+    min-height:0 !important;
+    height:auto !important;
+    margin:0 auto !important;
+    padding:0 !important;
+    border:0 !important;
+    box-shadow:none !important;
+    zoom:1 !important;
+    break-after:page;
+    page-break-after:always;
+    box-sizing:border-box !important;
+  }
+  .pg:last-child {
+    break-after:auto !important;
+    page-break-after:auto !important;
+  }
+  .truck {
+    max-width:100% !important;
+    overflow:visible !important;
+    break-inside:avoid;
+    page-break-inside:avoid;
+  }
+}
+
+/* Save PDF section chooser */
+.pdf-dialog { display:none; position:fixed; inset:0; z-index:3000; align-items:center; justify-content:center; padding:18px; }
+.pdf-dialog.open { display:flex; }
+.pdf-dialog-backdrop { position:absolute; inset:0; background:rgba(8,12,20,.58); backdrop-filter:blur(3px); }
+.pdf-dialog-card { position:relative; width:min(100%,480px); padding:22px; border:1px solid var(--border); border-radius:18px; background:var(--card-bg); color:var(--text); box-shadow:0 24px 80px rgba(0,0,0,.28); }
+.pdf-dialog-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:18px; }
+.pdf-dialog-head h2 { margin:0 0 5px; font-size:20px; letter-spacing:-.02em; }
+.pdf-dialog-head p { margin:0; color:var(--muted); font-size:13px; }
+.pdf-dialog-x { border:0!important; background:transparent!important; color:var(--muted)!important; font-size:25px!important; line-height:1; padding:0 4px!important; }
+.pdf-checks { display:grid; gap:10px; }
+.pdf-checks label { display:flex; align-items:flex-start; gap:12px; padding:13px; border:1px solid var(--border); border-radius:12px; cursor:pointer; background:var(--input-bg); }
+.pdf-checks input { width:18px; height:18px; margin:2px 0 0; flex:0 0 auto; accent-color:var(--accent); }
+.pdf-checks span { display:grid; gap:3px; }
+.pdf-checks strong { font-size:14px; }
+.pdf-checks small { color:var(--muted); font-size:12px; line-height:1.4; }
+.pdf-dialog-actions { display:flex; align-items:center; gap:8px; margin-top:18px; }
+.pdf-dialog-actions span { flex:1; }
+.pdf-dialog-actions button { min-height:38px; }
+.pdf-select-all { border:0!important; background:transparent!important; color:var(--accent)!important; padding-left:0!important; }
+.pdf-confirm, .head-actions #pdfw { background:var(--accent)!important; color:var(--accent-text)!important; border-color:transparent!important; font-weight:750; }
+@media(max-width:760px) {
+  .pdf-dialog { align-items:flex-end; padding:10px 10px calc(12px + env(safe-area-inset-bottom)); }
+  .pdf-dialog-card { border-radius:18px; padding:18px; }
+  .pdf-dialog-actions { flex-wrap:wrap; }
+  .pdf-dialog-actions span { flex-basis:100%; order:0; }
+  .pdf-dialog-actions button { flex:1; }
+  .pdf-dialog-actions .pdf-select-all { flex:0 0 auto; }
+  .app-header #pdfw { font-size:0; width:36px; padding:0; }
+  .app-header #pdfw::before { content:"PDF"; font-size:10px; font-weight:800; }
+}
+@media print {
+  @page { size: letter portrait; margin: .25in; }
+  body.pdf-export > *:not(#pdf-print-root) { display:none!important; }
+  #pdf-print-root {
+    display:block!important; position:static!important; width:100%!important;
+    max-width:100%!important; margin:0!important; padding:0!important;
+    box-sizing:border-box!important; color:#000!important; background:#fff!important;
+  }
+  #pdf-print-root .pdf-print-section {
+    display:block!important; width:100%!important; max-width:100%!important;
+    box-sizing:border-box!important; break-before:page; page-break-before:always;
+    break-inside:auto; page-break-inside:auto;
+  }
+  #pdf-print-root .pdf-print-section:first-child { break-before:auto; page-break-before:auto; }
+  #pdf-print-root .pdf-print-heading { margin:0 0 14px; padding:0 0 8px; border-bottom:2px solid #222; color:#111; font:700 18px Arial,sans-serif; }
+  #pdf-print-root .pdf-empty { color:#555; font:12px Arial,sans-serif; padding:12px 0; }
+  /* Match the standalone Truck Packing List print geometry.
+     The former 100%-width rule stretched each packing sheet and broke its
+     built-in left/right margins only when included in the combined PDF. */
+  #pdf-print-root .pg {
+    width:680px!important; max-width:100%!important;
+    min-height:940px!important; height:auto!important;
+    margin:0 auto 14px!important; padding:0!important;
+    zoom:1.05!important; box-sizing:border-box!important;
+    display:flex!important; flex-direction:column!important;
+    justify-content:flex-start!important;
+    border:0!important; box-shadow:none!important;
+    break-after:page; page-break-after:always;
+  }
+  #pdf-print-root .pg:last-child {
+    break-after:auto; page-break-after:auto;
+  }
+  #pdf-print-root .truck {
+    display:flex!important; flex-direction:row!important;
+    align-items:flex-start!important; justify-content:center!important;
+    width:100%!important; max-width:100%!important;
+    zoom:1!important; height:auto!important; min-height:0!important;
+    margin:0 auto 12px!important; padding:0!important;
+    overflow:visible!important; box-sizing:border-box!important;
+    break-inside:avoid; page-break-inside:avoid;
+  }
+  #pdf-print-root .truck > div {
+    flex:0 0 auto!important; margin:0 auto!important;
+    zoom:var(--pdf-truck-zoom, .55)!important;
+    transform:none!important; box-sizing:border-box!important;
+  }
+  #pdf-print-root table { width:100%!important; max-width:100%!important; table-layout:fixed; }
+  #pdf-print-root img { max-width:100%!important; }
+}
 </style>
 </head>
 <body>
@@ -1321,12 +1497,34 @@ main .card > h3 > span[style*="display:flex"] { margin-left: auto; }
   </nav>
   <div class="head-actions">
     <button id="svw" type="button" title="Saves the truck plan, the quotation and the door summary together">Save Project</button>
+    <button id="pdfw" type="button" title="Choose which sections to include in a PDF">Save PDF</button>
     <button id="opw" type="button" title="Open any saved project file">Open</button>
     <input type="file" id="ldw" accept=".json" hidden>
     <button id="dm" type="button" title="Toggle Dark / Light Mode">◐ <span>Dark mode</span></button>
   </div>
 </header>
-
+<div id="pdf-dialog" class="pdf-dialog" aria-hidden="true">
+  <div class="pdf-dialog-backdrop" data-pdf-close></div>
+  <section class="pdf-dialog-card" role="dialog" aria-modal="true" aria-labelledby="pdf-dialog-title">
+    <div class="pdf-dialog-head">
+      <div><h2 id="pdf-dialog-title">Save PDF</h2><p>Choose which sections to include in your PDF.</p></div>
+      <button type="button" class="pdf-dialog-x" data-pdf-close aria-label="Close">×</button>
+    </div>
+    <div class="pdf-checks">
+      <label><input type="checkbox" id="pdf-inc-packing" checked> <span><strong>Truck Packing List</strong><small>Generated truck packing list pages</small></span></label>
+      <label><input type="checkbox" id="pdf-inc-material" checked> <span><strong>Material Summary</strong><small>Generated material summary</small></span></label>
+      <label><input type="checkbox" id="pdf-inc-doors" checked> <span><strong>Door Summary</strong><small>Generated door summary</small></span></label>
+      <label><input type="checkbox" id="pdf-inc-cutting"> <span><strong>Cutting List</strong><small>Panel cutting list pages</small></span></label>
+      <label><input type="checkbox" id="pdf-inc-truck-plan"> <span><strong>Truck Plan</strong><small>Truck loading layout</small></span></label>
+    </div>
+    <div class="pdf-dialog-actions">
+      <button type="button" class="pdf-select-all" id="pdf-select-all">Select all</button>
+      <span></span>
+      <button type="button" data-pdf-close>Cancel</button>
+      <button type="button" class="pdf-confirm" id="pdf-confirm">Continue to PDF</button>
+    </div>
+  </section>
+</div>
 <main>
   <div class="card np">
     <h3 style="display:flex;justify-content:space-between;align-items:center">
@@ -4110,7 +4308,8 @@ if (typeof document !== "undefined") {
 
   // Three kinds of project file:  truck plan only  |  quotation only  |  whole project (both)
   const INFO_KEYS = ["customer", "project", "location", "po", "prep", "chk", "prepCustom", "chkCustom", "ptype", "inSkin", "outSkin", "date"];
-  const fileBase = () => String(S.p.project || "").replace(/[\\/:*?"<>|]/g, "-").trim() || "Project";
+  const datePrefix = () => { const d = new Date(); const mm = String(d.getMonth() + 1).padStart(2, "0"); const dd = String(d.getDate()).padStart(2, "0"); const yy = String(d.getFullYear()).slice(-2); return `${mm}.${dd}.${yy}`; };
+  const fileBase = () => `${datePrefix()} ${String(S.p.project || "").replace(/[\\/:*?"<>|]/g, "-").trim() || "Project"}`;
 
   const saveJSON = async (obj, name, desc) => {
     const blob = new Blob([JSON.stringify(obj)], { type: "application/json" });
@@ -4180,6 +4379,14 @@ if (typeof document !== "undefined") {
         rowsUI();
         hint();
         save();
+
+        // A whole-project file contains all modules. Rebuild their visible
+        // summaries immediately so the user does not need to press Create.
+        if (kind === "project") {
+          $("go").click();
+          $("qgo").click();
+          $("dgo").click();
+        }
       } catch (x) {
         $("msg").innerHTML = '<div class="err">Could not open that project file.</div>';
       }
@@ -4353,7 +4560,7 @@ if (typeof document !== "undefined") {
     };
 
     const old = document.title;
-    document.title = (String(S.p.project || "").replace(/[\\/:*?"<>|]/g, "-").trim() || "Project") + ($("cut").style.display !== "none" ? " Cutting List" : " Truck plan");
+    document.title = fileBase() + ($("cut").style.display !== "none" ? " Cutting List" : " Truck plan");
     window.onafterprint = () => {
       document.title = old;
       restore();
@@ -4641,7 +4848,7 @@ if (typeof document !== "undefined") {
       if (!ps) { ps = document.createElement("style"); ps.id = "pgs"; document.head.appendChild(ps); }
       ps.textContent = "@page{size:letter portrait;margin:.25in}";
       const old = document.title;
-      document.title = (String(S.p.project || "").replace(/[\\/:*?"<>|]/g, "-").trim() || "Project") + " Quotation";
+      document.title = fileBase() + " Quotation";
       window.onafterprint = () => { document.title = old; };
       window.print();
       setTimeout(() => { document.title = old; }, 1500);
@@ -5113,6 +5320,64 @@ if (typeof document !== "undefined") {
   fields("fi", INF);
   rowsUI();
   hint();
+
+  // Combined PDF export with section selection (all sections are selected by default).
+  const pdfDialog = $("pdf-dialog");
+  const pdfChecks = [$("pdf-inc-packing"), $("pdf-inc-material"), $("pdf-inc-doors"), $("pdf-inc-cutting"), $("pdf-inc-truck-plan")];
+  const closePdfDialog = () => { pdfDialog.classList.remove("open"); pdfDialog.setAttribute("aria-hidden", "true"); };
+  $("pdfw").onclick = () => { pdfDialog.classList.add("open"); pdfDialog.setAttribute("aria-hidden", "false"); };
+  pdfDialog.querySelectorAll("[data-pdf-close]").forEach(b => b.addEventListener("click", closePdfDialog));
+  $("pdf-select-all").onclick = () => { const all = pdfChecks.every(c => c.checked); pdfChecks.forEach(c => c.checked = !all); $("pdf-select-all").textContent = all ? "Select all" : "Clear all"; };
+  $("pdf-confirm").onclick = () => {
+    const chosen = pdfChecks.map(c => c.checked);
+    if (!chosen.some(Boolean)) { alert("Select at least one section to include."); return; }
+    closePdfDialog();
+    const root = document.createElement("div");
+    root.id = "pdf-print-root";
+    root.style.cssText = "position:fixed;left:-12000px;top:0;width:8in;display:block;background:#fff;color:#000;padding:0;box-sizing:border-box;";
+    const addSection = (source, emptyText) => {
+      const section = document.createElement("section");
+      section.className = "pdf-print-section";
+      if (source) {
+        const clone = source.cloneNode(true);
+        clone.style.display = "block";
+        clone.removeAttribute("id");
+        section.appendChild(clone);
+      } else {
+        const note = document.createElement("p");
+        note.className = "pdf-empty";
+        note.textContent = emptyText;
+        section.appendChild(note);
+      }
+      root.appendChild(section);
+    };
+    if (chosen[0]) addSection($("res").style.display !== "none" && $("lists").innerHTML.trim() ? $("lists") : null, "Truck packing list has not been generated yet.");
+    if (chosen[1]) addSection($("qres").style.display !== "none" && $("qsum").innerHTML.trim() ? $("qsum") : null, "Material summary has not been generated yet.");
+    if (chosen[2]) addSection($("dres").style.display !== "none" && $("dsum").innerHTML.trim() ? $("dsum") : null, "Door summary has not been generated yet.");
+    if (chosen[3]) addSection(cutHTML(S.p, S.rows, currentLogo()), "Cutting list has not been generated yet.");
+    if (chosen[4]) addSection($("res").style.display !== "none" && $("plan").innerHTML.trim() ? $("plan") : null, "Truck plan has not been generated yet.");
+    document.body.appendChild(root);
+    // Keep the truck drawing readable while fitting the printable page width.
+    root.querySelectorAll(".truck").forEach(t => {
+      const inner = t.firstElementChild;
+      const w = inner ? (inner.offsetWidth || 1000) : 1000;
+      // Scale the truck drawing itself, not its full-width wrapper. This keeps
+      // the left/right print margins symmetrical on every Letter page.
+      t.style.setProperty("--pdf-truck-zoom", String(Math.min(1, 720 / w)));
+    });
+    const oldTitle = document.title;
+    document.title = fileBase() + " PDF";
+    document.body.classList.add("pdf-export");
+    const cleanup = () => {
+      document.body.classList.remove("pdf-export");
+      if (root.parentNode) root.parentNode.removeChild(root);
+      document.title = oldTitle;
+      window.onafterprint = null;
+    };
+    window.onafterprint = cleanup;
+    window.print();
+    setTimeout(cleanup, 1800);
+  };
 }
 </script>
 </body>
