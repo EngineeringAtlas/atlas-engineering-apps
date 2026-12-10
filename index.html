@@ -1267,7 +1267,7 @@ function sortPanels(panels) {
 function parseThicknessMM(value) {
   if (value === null || value === undefined) return 0;
   if (String(value).trim() === "") return 0;
-  let n = getNumber(String(value).replace(/slab/gi, ""));
+  let n = getNumber(String(value).replace(/slab|aps/gi, ""));
   if (!isFinite(n) || n <= 0) return 0;
   if (n <= 1) n *= 1000;
   for (let i = 0; i < KNOWN_THICKNESSES_MM.length; i++) {
@@ -1301,11 +1301,16 @@ function getStackThickness(stack) {
   return 0;
 }
 
-const SLAB_TAG = " (SLAB)";
+// Panel type checkbox is now APS (was SLAB). Truck plan / stack layout still show SLAB; "SLAB" or "APS" typed in a thickness cell both work.
+function ptTokens(v) {
+  return String(v || "").toUpperCase().split(/[^A-Z]+/).filter(Boolean).map(x => (x === "SLAB" ? "APS" : x));
+}
+
+const SLAB_TAG = " (SLAB)"; // truck plan / stack layout keep the word SLAB
 
 function parseSlabFlag(value) {
   if (value === null || value === undefined) return false;
-  return /slab/i.test(String(value));
+  return /slab|aps/i.test(String(value));
 }
 
 function getStackSlabInfo(stack) {
@@ -2914,24 +2919,24 @@ function autoVertical(p) {
 }
 
 function panelWidths(p) {
-  const on = String(p.ptype || "").toUpperCase().split(/[^A-Z]+/);
+  const on = ptTokens(p.ptype);
   const w = [];
   if (on.includes("AWP") || on.includes("ACP")) w.push(1.15);
-  if (on.includes("ARP") || on.includes("SLAB")) w.push(1.0);
+  if (on.includes("ARP") || on.includes("APS")) w.push(1.0);
   return w.length ? w : [1.15];
 }
 
 function skinWidths(p) {
-  const on = String(p.ptype || "").toUpperCase().split(/[^A-Z]+/);
+  const on = ptTokens(p.ptype);
   const w = [];
   if (on.includes("AWP") || on.includes("ACP")) w.push(1.15);
   if (on.includes("ARP")) w.push(1.0);
-  return w.length ? w : (on.includes("SLAB") ? [] : [1.15]);
+  return w.length ? w : (on.includes("APS") ? [] : [1.15]);
 }
 
 function skinsApply(p) {
-  const on = String(p.ptype || "").toUpperCase().split(/[^A-Z]+/);
-  return !(on.includes("SLAB") && !on.includes("AWP") && !on.includes("ACP") && !on.includes("ARP"));
+  const on = ptTokens(p.ptype);
+  return !(on.includes("APS") && !on.includes("AWP") && !on.includes("ACP") && !on.includes("ARP"));
 }
 
 function skinWidth(pw) {
@@ -3157,7 +3162,7 @@ function listHTML(R, p, logo, t) {
 
   const specs =
     `<div style="font-weight:700;color:#2FA77F;height:22px;line-height:22px;font-size:12px">Panel Specifications:</div><div>` +
-    il("Thickness:", thText, "Panel Type:", p.ptype, "#CC0000", false, "txt", "txt") +
+    il("Thickness:", thText, "Panel Type:", ptTokens(p.ptype).join(" & "), "#CC0000", false, "txt", "txt") +
     il("Width:", ws.map(w => formatPanelWidthMM(String(w))).join(" & "), "Outer Skin:", outer, null, false, "txt", "txt") +
     il("", "", "Inner Skin:", inner, null, false, null, "txt") +
     `</div>` + gap;
@@ -3205,9 +3210,9 @@ function cutHTML(p, rows, logo) {
 }
 
 function cutPage(p, rows, logo, slabPage, thick) {
-  // Page 1 lists only the non-slab panel types (AWP / ACP / ARP); the slab page is SLAB only.
+  // Page 1 lists only the non-APS panel types (AWP / ACP / ARP); the APS page is APS only.
   p = Object.assign({}, p, {
-    ptype: slabPage ? "SLAB" : String(p.ptype || "").toUpperCase().split(/[^A-Z]+/).filter(x => x && x !== "SLAB").join(" & ")
+    ptype: slabPage ? "APS" : ptTokens(p.ptype).filter(x => x !== "APS").join(" & ")
   });
   const map = {};
   const ths = {};
@@ -3261,7 +3266,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
     il("Project:", p.project, "", "", null, true) +
     il("Location:", p.location, "", "", null, true) + gap +
     `<div style="font-weight:700;color:#2FA77F;height:22px;line-height:22px;font-size:12px">Panel Specifications:</div>` +
-    il("Thickness:", thText, "Panel Type:", slabPage ? "SLAB" : p.ptype, "#CC0000") +
+    il("Thickness:", thText, "Panel Type:", slabPage ? "APS" : p.ptype, "#CC0000") +
     il("Width:", panelWidths(p).map(w => formatPanelWidthMM(String(w))).join(" & "), "Outer Skin:", outer) +
     il("", "", "Inner Skin:", inner) + gap +
     `<div class="t3 h"><div>QUANTITY</div><div>LENGTH (mm)</div><div>LINEAR METER (m)</div></div>` +
@@ -3331,7 +3336,7 @@ if (typeof document !== "undefined") {
   const SAMPLE = [[80, 3000, "100"], [60, 3000, "75"]];
   const textMM = line => {
     const m = line.match(/×[^×=]*×\s*([\d.]+)\s*MM/i) || line.match(/([\d.]+)\s*MM/i);
-    return m ? String(Number(m[1])) + (/slab/i.test(line) ? " SLAB" : "") : "";
+    return m ? String(Number(m[1])) + (/slab|aps/i.test(line) ? " SLAB" : "") : "";
   };
   const toRows = a => a.map(x => ({ q: x[0], l: x[1], t: x[2] }));
 
@@ -3411,9 +3416,9 @@ if (typeof document !== "undefined") {
     S.p.chk = "Custom";
   }
 
-  const PTYPES = ["AWP", "ACP", "ARP", "SLAB"];
+  const PTYPES = ["AWP", "ACP", "ARP", "APS"];
   const ptHTML = () => {
-    const on = String(S.p.ptype).toUpperCase().split(/[^A-Z]+/);
+    const on = ptTokens(S.p.ptype);
     return `<div class="pt" style="grid-column:1/-1">Panel type<div class="cb">${PTYPES.map(t => `<label class="ck"><input type="checkbox" data-pt="${t}"${on.includes(t) ? " checked" : ""}>${t}</label>`).join("")}<span id="pwv" style="color:var(--muted);font-size:12px;margin-left:8px">Panel width: ${panelWidths(S.p).map(w => Math.round(w * 1000) + "mm").join(" & ")}</span></div></div>`;
   };
 
