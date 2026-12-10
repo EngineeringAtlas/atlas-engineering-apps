@@ -1163,6 +1163,11 @@ body.dark {
 .app-header .mode-switch button { font-size: 12px; }
 .app-header .head-actions button { font-size: 11.5px; }
 .app-header .brand-copy span { font-size: 10.5px; letter-spacing: .12em; }
+
+/* Section titles: every title is left-aligned like "Truck & panel settings"; any button / option group sits at the far right */
+main .card > h3 { justify-content: flex-start !important; text-align: left; }
+main .card > h3 > button,
+main .card > h3 > span[style*="display:flex"] { margin-left: auto; }
 </style>
 </head>
 <body>
@@ -1190,7 +1195,7 @@ body.dark {
 <main>
   <div class="card np">
     <h3 style="display:flex;justify-content:space-between;align-items:center">
-      Project info
+      Project details
       <button id="cpi" type="button" style="text-transform:none">Clear</button>
     </h3>
     <div class="g" id="fi"></div>
@@ -3300,7 +3305,7 @@ function listHTML(R, p, logo, t) {
   const ws = panelWidths(p);
   const skin = pre => skinWidths(p).map(w => pre + skinWidth(w) + "mm").join(" & ");
   const hasSkin = skinsApply(p);
-  const inner = hasSkin ? skin(p.inSkin === "A" ? "Alum x " : p.inSkin + "mm x ") : "";
+  const inner = hasSkin ? skin(p.inSkin === "A" ? "Alu. Kraft x " : p.inSkin + "mm x ") : "";
   const outer = hasSkin ? skin(p.outSkin + "mm x ") : "";
 
   const fixed = img + PL_H.title + PL_H.gap + 3 * INFO_PX + PL_H.gap + 4 * PL_ROW_PX + PL_H.gap +
@@ -3415,7 +3420,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
   const gap = '<div style="height:6px"></div>';
   const skin = pre => skinWidths(p).map(w => pre + skinWidth(w) + "mm").join(" & ");
   const hasSkin = skinsApply(p);
-  const inner = slabPage ? "PAPER KRAFT" : hasSkin ? skin(p.inSkin === "A" ? "Alum x " : p.inSkin + "mm x ") : "";
+  const inner = slabPage ? "PAPER KRAFT" : hasSkin ? skin(p.inSkin === "A" ? "Alu. Kraft x " : p.inSkin + "mm x ") : "";
   const outer = slabPage ? "PAPER KRAFT" : hasSkin ? skin(p.outSkin + "mm x ") : "";
   const thText = Object.keys(ths).map(Number).sort((a, b) => a - b).map(x => x + "mm").join(" & ");
 
@@ -3507,7 +3512,7 @@ if (typeof document !== "undefined") {
     ["chk", "Checked by", ["E.C.", "A.K.M.", "B.N.D.B.", "Custom"]],
     ["po", "PO no."],
     ["outSkin", "Outer skin (mm)", [["0.4", "0.40"], ["0.5", "0.50"], ["0.6", "0.60"]]],
-    ["inSkin", "Inner skin (mm / Alu. Craft)", [["0.4", "0.40"], ["0.5", "0.50"], ["0.6", "0.60"], ["A", "Alu. Craft"]]]
+    ["inSkin", "Inner skin (mm / Alu. Kraft)", [["0.4", "0.40"], ["0.5", "0.50"], ["0.6", "0.60"], ["A", "Alu. Kraft"]]]
   ];
 
   const SAMPLE = [[80, 3000, "100"], [60, 3000, "75"]];
@@ -4308,7 +4313,7 @@ if (typeof document !== "undefined") {
     const HD = { "BLIND RIVET": "Blind Rivet 5/32 x 3/8", "TOX #6": "Tox with metal screw #6", "TYPE S": "Type S screw 10x20m", "SILICON": "Silicon Sealant (tube)", "DYNABOLT": 'Dynabolt 5/16 x 2 1/2"', "TOUCH-UP PAINT": "Touch-Up paint (can)" };
     const RND = { "BLIND RIVET": 100, "TEKSCREW": 5, "TOX #6": 5, "TYPE S": 10, "SILICON": 1, "DYNABOLT": 5 };
 
-    const skin = (v, roof) => (v === "A" ? (roof ? "Alu Craft" : "0.4mm") : v ? v + "mm" : "0.4mm");
+    const skin = (v, roof) => (v === "A" ? (roof ? "Alu. Kraft" : "0.4mm") : v ? v + "mm" : "0.4mm");
     const DEFROWS = {
       Wall: ["C-Capping (dynabolt)", "Inside Capping", "Outside Capping"],
       Ceiling: ["Inside Capping", "Outside Capping"],
@@ -4316,13 +4321,14 @@ if (typeof document !== "undefined") {
     };
     const mk = t => {
       const R = t === "Roof";
-      return { t, on: true, thk: R ? 25 : 100, out: skin(S.p.outSkin, R), inn: R ? "Alu Craft" : skin(S.p.inSkin, R), bt: 0.5, lm: "", ps: 0.6, ew: 1, spl: 3, rows: (DEFROWS[t] || DEFROWS.Wall).map(n => ({ n, q: "" })) };
+      return { t, on: true, thk: R ? 25 : 100, out: skin(S.p.outSkin, R), inn: R ? "Alu. Kraft" : skin(S.p.inSkin, R), bt: 0.5, lm: "", ps: 0.6, ew: 1, spl: 3, rows: (DEFROWS[t] || DEFROWS.Wall).map(n => ({ n, q: "" })) };
     };
     const fresh = () => ({ len: "3.00", lenR: "2.44", cs: false, csr: 20, tr: false, trT: 50, rope: 3.5, mush: 12, runs: ["", "", "", "", ""], secs: [mk("Wall")] });
     const fix = () => {
       const q = Object.assign(fresh(), S.q || {});
       if (S.q && !S.q.lenR) q.lenR = q.len; // older files: roof used the single length
       q.secs = (Array.isArray(q.secs) ? q.secs : []).map(s => Object.assign(mk(s.t || "Wall"), s, { rows: s.rows && s.rows.length ? s.rows : mk(s.t || "Wall").rows }));
+      q.secs.forEach(s => { ["out", "inn"].forEach(k => { if (/^alu/i.test(String(s[k] || ""))) s[k] = "Alu. Kraft"; }); });
       if (!Array.isArray(q.runs)) q.runs = String(q.runs || "").split(/[\s,;]+/).filter(Boolean);
       while (q.runs.length < 5) q.runs.push("");
       S.q = q;
@@ -4419,7 +4425,7 @@ if (typeof document !== "undefined") {
         <label>Cold storage<select data-p="cs" data-b="1">${opt(["No", "Yes"], q.cs ? "Yes" : "No")}</select></label>
         ${q.cs ? `<label>Linear meter per sealant tube${inp("csr", q.csr, "number", 'step="any" min="0"')}</label>` : ""}`;
       $("qsecs").innerHTML = q.secs.map((s, i) => {
-        const k = `secs.${i}.`, R = s.t === "Roof", skins = ["0.4mm", "0.5mm", "0.6mm"].concat(R ? ["Alu Craft"] : []);
+        const k = `secs.${i}.`, R = s.t === "Roof", skins = ["0.4mm", "0.5mm", "0.6mm"].concat(R ? ["Alu. Kraft"] : []);
         return `<div class="card np"><h3 style="display:flex;justify-content:space-between;align-items:center">${s.t} ${i + 1}
           <span style="text-transform:none;font-weight:400;display:flex;gap:10px;align-items:center">
           <label style="flex-direction:row;align-items:center;gap:4px">${inp(k + "on", s.on, "checkbox", (s.on ? "checked " : "") + 'data-b="1" style="width:auto"')} Include</label>
