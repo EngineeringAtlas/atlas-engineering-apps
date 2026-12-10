@@ -788,6 +788,34 @@ body {font:14px Inter, "Segoe UI", Arial, sans-serif; background:var(--bg); colo
 main {max-width:1480px;margin:0 auto;padding:24px clamp(14px,2.5vw,34px) 48px;}
 .card {background:var(--card-bg);border:1px solid var(--border);border-radius:13px;padding:20px;margin-bottom:16px;box-shadow:0 2px 8px rgba(20,24,31,.04);}
 h3 {font-size:12px;letter-spacing:.075em;font-weight:800;color:var(--muted);margin:0 0 15px;}
+
+/* ==========================================================================
+   DOOR SUMMARY TAB
+   ========================================================================== */
+#dt { display: none; }
+body.dm #dt { display: block; }
+body.dm .tk, body.dm #qt { display: none !important; }
+body.dm #fi .pt,
+body.dm #fi label:has([data-k="outSkin"]),
+body.dm #fi label:has([data-k="inSkin"]),
+body.dm #fi label:has([data-k="prep"]),
+body.dm #fi label:has([data-k="chk"]),
+body.dm #fi label:has([data-k="po"]) { display: none; }
+#drows td.rh { cursor: pointer; }
+#drows td.sel { background: rgba(44, 198, 138, 0.20); box-shadow: inset 0 0 0 1px #2cc68a; }
+#drows td.sel input { background: transparent; }
+#drows td.rh.selh { background: #2cc68a; color: #0d2a1f; }
+#drows td.rh { text-align: center; user-select: none; background: var(--th-bg); font-weight: 600; width: 30px; }
+#dt .sz { color: var(--muted); font-size: 12px; }
+.dgrid { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 8px 0 12px; }
+.dblk { border: 1px solid #000000; background: #ffffff; break-inside: avoid; page-break-inside: avoid; }
+.dbar { height: 10px; background: #292e39; }
+.dtx { padding: 6px 10px 8px; font-size: 12px; line-height: 1.4; color: #000000; }
+.dtx div { white-space: pre-wrap; min-height: 1.4em; }
+.dtx .dh { font-weight: 700; color: #292e39; }
+.dtx .dtt { font-weight: 700; }
+.dnote { background: var(--info-bg); color: var(--info-text); border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; margin: 0 0 10px; font-size: 12px; }
+
 /* Accent on dropdowns and table headers */
 main select:not([multiple]):not([size]) {
   -webkit-appearance:none; appearance:none;
@@ -941,9 +969,10 @@ body.dark .sum b { color:#e6e6e6; }
   <nav class="mode-switch" aria-label="Workspace">
     <button id="m1" class="on" type="button">Truck plan</button>
     <button id="m2" type="button">Quotation</button>
+    <button id="m3" type="button">Door summary</button>
   </nav>
   <div class="head-actions">
-    <button id="svw" type="button" title="Saves the truck plan and the quotation together">Save Project</button>
+    <button id="svw" type="button" title="Saves the truck plan, the quotation and the door summary together">Save Project</button>
     <button id="opw" type="button" title="Open any saved project file">Open</button>
     <input type="file" id="ldw" accept=".json" hidden>
     <button id="dm" type="button" title="Toggle Dark / Light Mode">◐ <span>Dark mode</span></button>
@@ -968,7 +997,7 @@ body.dark .sum b { color:#e6e6e6; }
     <h3>
       Panels
       <span style="text-transform:none;font-weight:400">
-        — copy cells from Excel (Qty | Length | Thickness, like D:F of your INPUT sheet), click a cell here and press Ctrl+V · click a column title or a row number to select it (Shift+click or drag to extend), Delete clears it
+        — paste cells copied from Excel
       </span>
     </h3>
     <table>
@@ -1027,6 +1056,54 @@ body.dark .sum b { color:#e6e6e6; }
         <button id="qpr" type="button" style="margin-left:auto">Print / Save PDF</button>
       </div>
       <div id="qsum" style="margin-top:10px"></div>
+    </div>
+  </div>
+
+  <div id="dt">
+    <div class="card np">
+      <h3>
+        Doors
+        <span style="text-transform:none;font-weight:400">
+          — paste cells copied from Excel
+        </span>
+      </h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:30px" data-hc="all" title="Select all">#</th>
+            <th data-hc="0" title="Click to select the whole column">Name</th>
+            <th data-hc="1" title="Click to select the whole column">Thickness</th>
+            <th data-hc="2" title="Click to select the whole column">Width</th>
+            <th data-hc="3" title="Click to select the whole column">Height</th>
+            <th data-hc="4" title="Click to select the whole column">Type</th>
+            <th data-hc="5" title="Click to select the whole column">L/R</th>
+            <th style="width:34px"></th>
+          </tr>
+        </thead>
+        <tbody id="drows"></tbody>
+      </table>
+      <div class="bar">
+        <button id="dadd" type="button">+ Add row</button>
+        <button id="dclr" type="button">Clear</button>
+        <button id="ddel" type="button" title="Click row numbers to select rows first">Delete selected rows</button>
+        <button id="dsmp" type="button">Load sample</button>
+        <span id="dtot" style="margin-left:auto;font-size:12px;color:var(--muted);font-weight:650"></span>
+      </div>
+    </div>
+    <div class="bar np" style="margin:0 0 12px">
+      <button class="p" id="dgo" type="button">CREATE DOOR SUMMARY</button>
+      <button id="svd" type="button" title="Saves the door summary only">Save project</button>
+      <label style="flex-direction:row;gap:6px;align-items:center">
+        Open <input type="file" id="ldd" accept=".json">
+      </label>
+    </div>
+    <div id="dres" style="display:none">
+      <div class="bar np">
+        <button class="on" type="button">Door summary</button>
+        <button id="dcp" type="button" style="margin-left:auto">Copy text</button>
+        <button id="dpr" type="button">Print / Save PDF</button>
+      </div>
+      <div id="dsum" style="margin-top:10px"></div>
     </div>
   </div>
 
@@ -3263,9 +3340,11 @@ if (typeof document !== "undefined") {
 
   let R = null;
 
+  let hookDoor = null; // set by the Door summary module so its page follows Project info changes
   const save = () => {
     // Intentionally not stored in the browser: every time the page is opened it starts from the defaults.
     renderCut();
+    if (hookDoor) hookDoor();
   };
 
   // The header logo is fixed: always the built-in Atlas logo.
@@ -3705,6 +3784,7 @@ if (typeof document !== "undefined") {
   $("sv").onclick = () => {
     const o = Object.assign({}, S);
     delete o.q;
+    delete o.d;
     saveJSON(Object.assign({ kind: "truck-plan" }, o), fileBase() + " Truck Plan.json", "Truck plan");
   };
 
@@ -3715,7 +3795,7 @@ if (typeof document !== "undefined") {
   };
 
   $("svw").onclick = () => {
-    saveJSON(Object.assign({ kind: "project" }, S), fileBase() + ".json", "Whole project (truck plan & quotation)");
+    saveJSON(Object.assign({ kind: "project" }, S), fileBase() + ".json", "Whole project (truck plan, quotation & door summary)");
   };
 
   const openProject = e => {
@@ -3731,11 +3811,17 @@ if (typeof document !== "undefined") {
           if (!o.q) throw new Error("no quotation data");
           Object.assign(S.p, o.p || {});
           S.q = o.q;
+        } else if (kind === "doors") {
+          if (!o.d) throw new Error("no door data");
+          Object.assign(S.p, o.p || {});
+          S.d = o.d;
         } else {
           S = Object.assign(S, o);
         }
         Qt.fix();
         Qt.render();
+        Dr.fix();
+        Dr.render();
         fields("fs", SET);
         fields("fi", INF);
         rowsUI();
@@ -4203,16 +4289,438 @@ if (typeof document !== "undefined") {
     // Mode switch (Truck plan / Quotation)
     const setMode = m => {
       document.body.classList.toggle("qm", m === 2);
+      document.body.classList.toggle("dm", m === 3);
       $("m1").className = m === 1 ? "on" : "";
       $("m2").className = m === 2 ? "on" : "";
+      $("m3").className = m === 3 ? "on" : "";
       if (m === 2) live();
+      if (m === 3) Dr.live();
     };
     $("m1").onclick = () => setMode(1);
     $("m2").onclick = () => setMode(2);
+    $("m3").onclick = () => setMode(3);
 
     fix();
     render();
     return { fix, render };
+  })();
+
+  // ==========================================================================
+  // DOOR SUMMARY - text summary per door group + door material summary
+  // (same rules as the CreateDoorTextSummary Apps Script)
+  // ==========================================================================
+  const Dr = (() => {
+    const K = ["n", "th", "w", "h", "t", "lr"];
+    const blank = () => ({ n: "", th: "", w: "", h: "", t: "", lr: "" });
+    const fresh = () => ({ s: { heater: "100mm", dens: "40-kg/m³", inc: true }, rows: [blank()] });
+    const SAMPLE = [
+      ["GENERAL FREEZER", 100, 1000, 2100, "SWEEP", "R"],
+      ["MEAT FREEZER", 100, 1000, 2100, "SLIDING", "L"],
+      ["MEAT CHILLER", 75, 1000, 2100, "SWEEP", "R"],
+      ["POULTRY CHILLER", 75, 1000, 2100, "SWEEP", "L"]
+    ];
+    const filled = r => K.some(k => String(r[k] ?? "").trim() !== "");
+
+    const fix = () => {
+      const d = S.d || {};
+      const base = fresh();
+      S.d = {
+        s: Object.assign(base.s, d.s || {}),
+        rows: Array.isArray(d.rows) && d.rows.length ? d.rows.map(r => Object.assign(blank(), r)) : [blank()]
+      };
+    };
+
+    // ---- helpers (ported 1:1 from the script) ----
+    const isNum = v => String(v ?? "").trim() !== "" && !isNaN(Number(v));
+    const toNum = v => { if (typeof v === "number") return v; const n = parseFloat(String(v ?? "").replace(/[^0-9.\-]/g, "")); return isNaN(n) ? 0 : n; };
+    const toMm = v => { const n = toNum(v); return n <= 0 ? 0 : Math.round(n <= 10 ? n * 1000 : n); };
+    const isSliding = t => /SLID/i.test(String(t ?? ""));
+    const pad = n => { const t = Number(n).toFixed(2); return ("000000000" + t).slice(-Math.max(9, t.length)); };
+    const padNum = (num, len) => { let t = String(Math.round(num)); while (t.length < len) t = "0" + t; return t; };
+    const metersText = mm => String(parseFloat((mm / 1000).toFixed(3)));
+    const fmtMeters = (v, trim) => {
+      if (v > 10) v = v / 1000;
+      let t = v.toFixed(2);
+      if (trim && t.indexOf(".") >= 0) t = t.replace(/0+$/, "").replace(/\.$/, "");
+      return t;
+    };
+    const numOr = (v, d) => (String(v ?? "").trim() === "" || isNaN(Number(v)) ? d : Number(v));
+
+    function calc() {
+      const st = S.d.s, rows = S.d.rows;
+      const groups = {};
+      let skipped = 0;
+
+      // 1. Group the door rows by width | height | type
+      rows.forEach(r => {
+        if (!isNum(r.w) || !isNum(r.h)) return;
+        const t = String(r.t ?? "").trim().toUpperCase();
+        const lr = String(r.lr ?? "").trim().toUpperCase();
+        if (t === "" || lr === "") { skipped++; return; }
+        const w = Number(r.w), h = Number(r.h);
+        const gk = pad(w) + "|" + pad(h) + "|" + t;
+        const g = groups[gk] || (groups[gk] = { w, h, t, r: 0, l: 0, o: 0 });
+        const side = lr.charAt(0);
+        if (side === "R") g.r++; else if (side === "L") g.l++; else g.o++;
+      });
+
+      // Sliding groups first, then the others (each sorted by width, height, type)
+      const all = Object.keys(groups).sort((a, b) => {
+        const ga = groups[a], gb = groups[b];
+        if (ga.w !== gb.w) return ga.w - gb.w;
+        if (ga.h !== gb.h) return ga.h - gb.h;
+        return ga.t < gb.t ? -1 : (ga.t > gb.t ? 1 : 0);
+      });
+      const keys = all.filter(k => isSliding(groups[k].t)).concat(all.filter(k => !isSliding(groups[k].t)));
+
+      const blocks = keys.map(k => {
+        const g = groups[k], total = g.r + g.l + g.o;
+        let label;
+        if (isSliding(g.t)) label = "Sliding Door";
+        else if (g.t.indexOf("SWING") >= 0) label = "Sweep Door";
+        else label = g.t.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) + " Door";
+        const heaterLine = String(st.heater ?? "").trim() + (st.inc ? " w/Heater" : "") + " = " + String(st.dens ?? "").trim();
+        const opening = "Opening: " + fmtMeters(g.w, true) + "mW x " + fmtMeters(g.h, false) + " mH";
+        const parts = [];
+        if (g.r > 0) parts.push(g.r + " to the right");
+        if (g.l > 0) parts.push(g.l + " to left");
+        if (g.o > 0) parts.push(g.o + " unspecified");
+        const countLine = parts.join(" & ") + " = " + total + (total === 1 ? "pc" : "pcs");
+        const lines = ["Door", label, heaterLine, opening, countLine];
+        return { lines, text: lines.join("\n") };
+      });
+
+      // 2. Door material summary (sweep doors only, needs a thickness)
+      const dT = {}, dH = {}, dW = {}, dO = {};
+      let doors = 0;
+      rows.forEach(r => {
+        if (isSliding(r.t)) return;
+        const t = toNum(r.th);
+        if (t <= 0) return;
+        const w = toMm(r.w), h = toMm(r.h);
+        doors++;
+        const kT = padNum(t, 4);
+        dT[kT] = (dT[kT] || 0) + 1;
+        const kO = kT + "|" + padNum(h, 5) + "|" + padNum(w, 5);
+        dO[kO] = (dO[kO] || 0) + 1;
+        if (h > 0) { const kH = kT + "|" + padNum(h, 5); dH[kH] = (dH[kH] || 0) + 1; }
+        if (w > 0) { const kW = kT + "|" + padNum(w, 5); dW[kW] = (dW[kW] || 0) + 1; }
+      });
+
+      const mat = [];
+      if (doors > 0) {
+        const tKeys = Object.keys(dT).sort();
+        mat.push(["Aluminum Door Frame (6m)", doors * 1]);
+        mat.push(["PPGI Cappings ( 7mm x 27mm 10mm) x 3.00m", doors * 3]);
+        mat.push(["Plastic Bolts", doors * 10]);
+        mat.push(["Plastic Washer", doors * 10]);
+        tKeys.forEach(tk => mat.push(["Nail Screw " + parseInt(tk, 10) + "mm", dT[tk] * 10]));
+        tKeys.forEach(tk => {
+          const label = "Stainless Cappings ( 20mm x " + (parseInt(tk, 10) + 2) + "mm x 20mm) x ";
+          const usedH = {}, usedW = {};
+          Object.keys(dO).filter(k => k.substring(0, 4) === tk).sort().reverse().forEach(k => {
+            const h = parseInt(k.substring(5, 10), 10), w = parseInt(k.substring(11, 16), 10);
+            if (h > 0 && !usedH[h]) { usedH[h] = true; mat.push([label + metersText(h) + "m", dH[tk + "|" + padNum(h, 5)] * 2]); }
+            if (w > 0 && !usedW[w]) { usedW[w] = true; mat.push([label + metersText(w) + "m", dW[tk + "|" + padNum(w, 5)] * 1]); }
+          });
+        });
+      }
+      return { blocks, mat, skipped, doors };
+    }
+
+    const il = (a, b, c, e) =>
+      `<div class="il big"><b>${a}</b><span${a ? "" : ' style="border:0"'}>${esc(b ?? "")}</span><b class="r">${c}</b><span${!c ? ' style="border:0"' : ""}>${esc(e ?? "")}</span></div>`;
+
+    function sumHTML() {
+      const { blocks, mat, skipped } = calc();
+      let note = "";
+      if (skipped > 0) note += `<div class="dnote np">${skipped} door row${skipped === 1 ? "" : "s"} with a width and height but no Type or L/R ${skipped === 1 ? "was" : "were"} left out of the text summary.</div>`;
+      if (!blocks.length) return note + `<div class="dnote np">No door rows found. Fill in Width, Height, Type and L/R for at least one door.</div>`;
+
+      const grid = blocks.map(b => `<div class="dblk"><div class="dbar"></div><div class="dtx">${b.lines.map((l, i) =>
+        `<div${i === 0 ? ' class="dh"' : i === 1 ? ' class="dtt"' : ""}>${esc(l)}</div>`).join("")}</div></div>`).join("");
+
+      const cols = "grid-template-columns:1fr 90px";
+      const cell = (t, st) => `<div style="height:auto;min-height:25px;line-height:1.35;padding:4px 6px;overflow:visible;${st || ""}">${t}</div>`;
+      let mt = "";
+      if (mat.length) {
+        mt = `<div style="break-inside:avoid;page-break-inside:avoid"><div class="plt" style="margin-top:14px">Door Material Summary</div>` +
+          `<div class="t3 h" style="${cols}"><div>PRODUCT DESCRIPTION</div><div>PCS</div></div>` +
+          mat.map(m => `<div class="t3" style="${cols}">${cell(esc(m[0]), "text-align:left;")}${cell(esc(m[1]))}</div>`).join("") +
+          `<div class="np dnote" style="margin:8px 0 0">Material summary covers sweep doors with a thickness; sliding doors are not included.</div></div>`;
+      } else {
+        mt = `<div class="dnote np">No door material summary: it needs sweep doors with a Thickness value.</div>`;
+      }
+
+      return note + `<section class="pg" style="min-height:0">` +
+        (DEFAULT_LOGO ? `<img class="logo" style="height:${LOGO_PX}px" src="${DEFAULT_LOGO}">` : "") +
+        `<div class="plt">Door Summary</div>` +
+        il("Customer:", S.p.customer, "Date:", formatCutDate(S.p.date)) +
+        il("Project:", S.p.project, "", "") +
+        il("Location:", S.p.location, "", "") +
+        `<div style="height:8px"></div>` +
+        `<div class="dgrid">${grid}</div>` + mt + `</section>`;
+    }
+
+    const live = () => { if ($("dres").style.display !== "none") $("dsum").innerHTML = sumHTML(); };
+
+    // ---- door rows ----
+    function totals() {
+      let sw = 0, sl = 0;
+      S.d.rows.forEach(r => {
+        if (!isNum(r.w) || !isNum(r.h) || String(r.t ?? "").trim() === "") return;
+        if (isSliding(r.t)) sl++; else sw++;
+      });
+      $("dtot").textContent = "Doors: " + (sw + sl) + "   |   Sweep: " + sw + "   |   Sliding: " + sl;
+    }
+
+    function renderRows() {
+      const d = S.d;
+      if (!d.rows.length || filled(d.rows[d.rows.length - 1])) d.rows.push(blank());
+      $("drows").innerHTML = d.rows.map((r, i) =>
+        `<tr><td class="rh" data-rh="${i}" title="Click to select the whole row">${i + 1}</td>` +
+        K.map(k => `<td><input data-r="${i}" data-c="${k}"${k === "t" ? ' list="dtyp"' : k === "lr" ? ' list="dlr"' : ""} value="${esc(r[k])}"></td>`).join("") +
+        `<td><button data-del="${i}" type="button" style="border:0">✕</button></td></tr>`).join("") +
+        `<datalist id="dtyp"><option value="SWEEP"><option value="SWING"><option value="SLIDING"></datalist><datalist id="dlr"><option value="L"><option value="R"></datalist>`;
+      totals();
+      paintSel();
+    }
+
+    function render() { renderRows(); live(); }
+
+    $("drows").addEventListener("input", e => {
+      const d = e.target.dataset;
+      if (d.r == null) return;
+      S.d.rows[d.r][d.c] = e.target.value;
+      totals();
+      live();
+      // typing in the last row opens a new empty row below it
+      if (Number(d.r) === S.d.rows.length - 1 && String(e.target.value).trim() !== "") {
+        const pos = e.target.selectionStart;
+        renderRows();
+        const inp = $("drows").querySelector(`input[data-r="${d.r}"][data-c="${d.c}"]`);
+        if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (x) {} }
+      }
+    });
+    $("drows").addEventListener("click", e => {
+      const i = e.target.dataset.del;
+      if (i == null) return;
+      S.d.rows.splice(i, 1);
+      renderRows();
+      live();
+    });
+    // Paste a block of cells copied from Excel / Google Sheets (starts at the clicked cell, or at the selection)
+    const pasteBlock = (txt, r0, c0) => {
+      const lines = txt.replace(/\r/g, "").split("\n");
+      while (lines.length && lines[lines.length - 1].trim() === "") lines.pop();
+      lines.forEach(line => {
+        const cells = line.split("\t").map(v => v.trim());
+        const up = cells.map(v => v.toUpperCase());
+        if (cells.every(v => v === "") || (up.includes("WIDTH") && up.includes("HEIGHT"))) return; // blank / header row
+        while (S.d.rows.length <= r0) S.d.rows.push(blank());
+        cells.forEach((v, i) => { const k = K[c0 + i]; if (k) S.d.rows[r0][k] = v; });
+        r0++;
+      });
+    };
+    const isMulti = txt => /[\t\r\n]/.test(txt.replace(/[\r\n]+$/, ""));
+    $("drows").addEventListener("paste", e => {
+      const t = e.target;
+      if (t.dataset.r == null) return;
+      const txt = (e.clipboardData || window.clipboardData).getData("text");
+      if (!isMulti(txt)) return; // single value: normal paste
+      e.preventDefault();
+      pasteBlock(txt, Number(t.dataset.r), K.indexOf(t.dataset.c));
+      renderRows();
+      live();
+    });
+
+    // ---- Excel-like selection (same behaviour as the Panels table of the truck plan) ----
+    // click a column title / row number to select it, Shift+click or drag to extend, Delete clears,
+    // Ctrl+C / Ctrl+X copy, Ctrl+V pastes at the selection.
+    let SEL = null;
+    let ANCHOR = null;
+    let DRAG = false;
+    const card = $("drows").closest(".card");
+    card.tabIndex = -1;
+    const LASTC = K.length - 1;
+    const isField = el => /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
+    const focusSurface = () => {
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      card.focus({ preventScroll: true });
+    };
+    const setSel = (ar, ac, br, bc) => {
+      SEL = { r1: Math.min(ar, br), r2: Math.max(ar, br), c1: Math.min(ac, bc), c2: Math.max(ac, bc) };
+      paintSel();
+    };
+    const clearSel = () => { SEL = null; paintSel(); };
+    const forSel = fn => {
+      if (!SEL) return;
+      for (let r = SEL.r1; r <= Math.min(SEL.r2, S.d.rows.length - 1); r++) for (let c = SEL.c1; c <= SEL.c2; c++) fn(r, c);
+    };
+    function paintSel() {
+      const tb = $("drows");
+      const head = tb.closest("table").tHead;
+      tb.querySelectorAll(".sel, .selh").forEach(el => el.classList.remove("sel", "selh"));
+      head.querySelectorAll(".selh").forEach(el => el.classList.remove("selh"));
+      if (!SEL) return;
+      const n = S.d.rows.length;
+      if (SEL.r1 >= n) { SEL = null; return; }
+      if (SEL.r2 >= n) SEL.r2 = n - 1;
+      Array.from(tb.rows).forEach((tr, r) => {
+        if (r < SEL.r1 || r > SEL.r2) return;
+        if (SEL.c1 === 0 && SEL.c2 === LASTC) tr.cells[0].classList.add("selh");
+        for (let c = SEL.c1; c <= SEL.c2; c++) tr.cells[c + 1].classList.add("sel");
+      });
+      if (SEL.r1 === 0 && SEL.r2 === n - 1) {
+        for (let c = SEL.c1; c <= SEL.c2; c++) head.querySelector(`[data-hc="${c}"]`).classList.add("selh");
+      }
+    }
+    const selTSV = () => {
+      const lines = [];
+      for (let r = SEL.r1; r <= Math.min(SEL.r2, S.d.rows.length - 1); r++) {
+        const cells = [];
+        for (let c = SEL.c1; c <= SEL.c2; c++) cells.push(String(S.d.rows[r][K[c]] ?? ""));
+        lines.push(cells.join("\t"));
+      }
+      while (lines.length > 1 && /^\t*$/.test(lines[lines.length - 1])) lines.pop();
+      return lines.join("\n");
+    };
+    const clearCells = () => { forSel((r, c) => { S.d.rows[r][K[c]] = ""; }); renderRows(); live(); };
+
+    $("drows").closest("table").tHead.addEventListener("click", e => {
+      const th = e.target.closest("[data-hc]");
+      if (!th) return;
+      const last = S.d.rows.length - 1;
+      if (th.dataset.hc === "all") {
+        setSel(0, 0, last, LASTC);
+      } else {
+        const c = Number(th.dataset.hc);
+        if (e.shiftKey && ANCHOR && SEL && SEL.r1 === 0 && SEL.r2 === last) setSel(0, ANCHOR.c, last, c);
+        else { setSel(0, c, last, c); ANCHOR = { r: 0, c }; }
+      }
+      focusSurface();
+    });
+    $("drows").addEventListener("click", e => {
+      const h = e.target.closest("[data-rh]");
+      if (!h) return;
+      const r = Number(h.dataset.rh);
+      if (e.shiftKey && ANCHOR) setSel(ANCHOR.r, 0, r, LASTC);
+      else { setSel(r, 0, r, LASTC); ANCHOR = { r, c: 0 }; }
+      focusSurface();
+    });
+    $("drows").addEventListener("mousedown", e => {
+      const d = e.target.dataset;
+      if (d.r == null) return;
+      const r = Number(d.r);
+      const c = K.indexOf(d.c);
+      if (e.shiftKey && ANCHOR) {
+        e.preventDefault();
+        setSel(ANCHOR.r, ANCHOR.c, r, c);
+        focusSurface();
+        return;
+      }
+      ANCHOR = { r, c };
+      DRAG = true;
+      if (SEL) clearSel();
+    });
+    $("drows").addEventListener("mouseover", e => {
+      if (!DRAG || !ANCHOR) return;
+      const d = e.target.dataset;
+      if (d.r == null) return;
+      const r = Number(d.r);
+      const c = K.indexOf(d.c);
+      if (!SEL && r === ANCHOR.r && c === ANCHOR.c) return;
+      setSel(ANCHOR.r, ANCHOR.c, r, c);
+      window.getSelection().removeAllRanges();
+      focusSurface();
+    });
+    document.addEventListener("mouseup", () => { DRAG = false; });
+    document.addEventListener("mousedown", e => { if (SEL && !card.contains(e.target)) clearSel(); });
+
+    card.addEventListener("keydown", e => {
+      if (!SEL || isField(e.target)) return;
+      if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); clearCells(); }
+      else if (e.key === "Escape") clearSel();
+    });
+    ["copy", "cut"].forEach(ev => card.addEventListener(ev, e => {
+      if (!SEL || isField(e.target)) return;
+      e.clipboardData.setData("text/plain", selTSV());
+      e.preventDefault();
+      if (ev === "cut") clearCells();
+    }));
+    // paste while cells are selected: a single value fills the selection, a block starts at its top-left cell
+    card.addEventListener("paste", e => {
+      if (!SEL || isField(e.target)) return;
+      const txt = (e.clipboardData || window.clipboardData).getData("text");
+      e.preventDefault();
+      if (!isMulti(txt)) forSel((r, c) => { S.d.rows[r][K[c]] = txt.trim(); });
+      else pasteBlock(txt, SEL.r1, SEL.c1);
+      SEL = null;
+      renderRows();
+      live();
+    });
+    $("ddel").onclick = () => {
+      if (!SEL || SEL.c1 !== 0 || SEL.c2 !== LASTC) return;
+      S.d.rows.splice(SEL.r1, SEL.r2 - SEL.r1 + 1);
+      SEL = null;
+      renderRows();
+      live();
+    };
+    $("dadd").onclick = () => { S.d.rows.push(blank()); renderRows(); };
+    $("dclr").onclick = () => { S.d.rows = [blank()]; renderRows(); live(); };
+    $("dsmp").onclick = () => {
+      S.d.rows = SAMPLE.map(a => ({ n: String(a[0]), th: String(a[1]), w: String(a[2]), h: String(a[3]), t: a[4], lr: a[5] }));
+      renderRows();
+      live();
+    };
+
+    // ---- output ----
+    $("dgo").onclick = () => { $("dres").style.display = ""; $("dsum").innerHTML = sumHTML(); };
+
+    $("dcp").onclick = async () => {
+      const { blocks, mat } = calc();
+      let txt = blocks.map(b => b.text).join("\n\n");
+      if (mat.length) txt += "\n\nPRODUCT DESCRIPTION\tPCS\n" + mat.map(m => m[0] + "\t" + m[1]).join("\n");
+      const done = () => { const b = $("dcp"); b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy text"; }, 1400); };
+      try { await navigator.clipboard.writeText(txt); done(); }
+      catch (x) {
+        const ta = document.createElement("textarea");
+        ta.value = txt; document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); done(); } catch (y) {}
+        ta.remove();
+      }
+    };
+
+    $("dpr").onclick = () => {
+      let ps = document.getElementById("pgs");
+      if (!ps) { ps = document.createElement("style"); ps.id = "pgs"; document.head.appendChild(ps); }
+      ps.textContent = "@page{size:letter portrait;margin:.25in}";
+      const old = document.title;
+      document.title = fileBase() + " Door Summary";
+      // shrink the page (only if needed) so the whole Door Summary fits on one Letter page
+      const pg = $("dsum").querySelector(".pg");
+      const undo = () => { document.title = old; if (pg) { pg.style.zoom = ""; pg.style.pageBreakAfter = ""; } };
+      if (pg) {
+        const z = Math.min(1.05, 985 / pg.offsetHeight, 760 / pg.offsetWidth);
+        pg.style.zoom = String(z);
+        pg.style.pageBreakAfter = "auto";
+      }
+      window.onafterprint = undo;
+      window.print();
+      setTimeout(undo, 1500);
+    };
+
+    $("svd").onclick = () => {
+      const info = {};
+      INFO_KEYS.forEach(k => { info[k] = S.p[k]; });
+      saveJSON({ kind: "doors", p: info, d: S.d }, fileBase() + " Doors.json", "Door summary");
+    };
+    $("ldd").onchange = openProject;
+
+    hookDoor = live;
+    fix();
+    render();
+    return { fix, render, live };
   })();
 
   fields("fs", SET);
