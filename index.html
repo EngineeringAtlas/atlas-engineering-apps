@@ -4452,6 +4452,18 @@ if (typeof document !== "undefined") {
         mt = `<div class="dnote np">No door material summary: it needs sweep doors with a Thickness value.</div>`;
       }
 
+      // Door list: every door row of the table above, in the same order
+      const dl = S.d.rows.filter(filled);
+      let lt = "";
+      if (dl.length) {
+        const lc = (t, st) => `<div style="height:auto;min-height:20px;line-height:1.3;padding:2px 6px;overflow:visible;${st || ""}">${t}</div>`;
+        const lcols = "grid-template-columns:34px 1fr 90px 70px 70px 80px 50px";
+        lt = `<div class="plt" style="margin-top:6px">Door List</div>` +
+          `<div class="t3 h" style="${lcols}"><div>#</div><div>NAME</div><div>THICKNESS</div><div>WIDTH</div><div>HEIGHT</div><div>TYPE</div><div>L/R</div></div>` +
+          dl.map((r, i) => `<div class="t3" style="${lcols}">${lc(i + 1)}${lc(esc(r.n), "text-align:left;")}${lc(esc(r.th))}${lc(esc(r.w))}${lc(esc(r.h))}${lc(esc(r.t))}${lc(esc(r.lr))}</div>`).join("") +
+          `<div style="height:10px"></div>`;
+      }
+
       return note + `<section class="pg" style="min-height:0">` +
         (DEFAULT_LOGO ? `<img class="logo" style="height:${LOGO_PX}px" src="${DEFAULT_LOGO}">` : "") +
         `<div class="plt">Door Summary</div>` +
@@ -4459,7 +4471,7 @@ if (typeof document !== "undefined") {
         il("Project:", S.p.project, "", "") +
         il("Location:", S.p.location, "", "") +
         `<div style="height:8px"></div>` +
-        `<div class="dgrid">${grid}</div>` + mt + `</section>`;
+        lt + `<div class="dgrid">${grid}</div>` + mt + `</section>`;
     }
 
     const live = () => { if ($("dres").style.display !== "none") $("dsum").innerHTML = sumHTML(); };
