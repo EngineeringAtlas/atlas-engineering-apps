@@ -681,6 +681,12 @@ body.dark input[type="date"]::-webkit-calendar-picker-indicator {
   cursor: pointer;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='%23ffffff'%3E%3Cpath d='M3 1h2v1h6V1h2v1h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h1V1zm-1 5v7h12V6H2z'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
 }
+#rows td.rh { text-align: center; cursor: pointer; user-select: none; background: var(--th-bg); font-weight: 600; }
+#rows td.sel { background: rgba(11, 92, 171, 0.18); box-shadow: inset 0 0 0 1px #0b5cab; }
+#rows td.sel input { background: transparent; }
+#rows td.rh.selh, th[data-hc].selh { background: #0b5cab; color: #ffffff; }
+th[data-hc] { cursor: pointer; user-select: none; }
+.card:focus { outline: none; }
 #qt { display: none; }
 body.qm #qt { display: block; }
 body.qm .tk { display: none !important; }
@@ -726,16 +732,16 @@ body.qm #fi label:has([data-k="po"]) { display: none; }
     <h3>
       Panels
       <span style="text-transform:none;font-weight:400">
-        — copy cells from Excel (Qty | Length | Thickness, like D:F of your INPUT sheet), click a cell here and press Ctrl+V
+        — copy cells from Excel (Qty | Length | Thickness, like D:F of your INPUT sheet), click a cell here and press Ctrl+V · click a column title or a row number to select it (Shift+click or drag to extend), Delete clears it
       </span>
     </h3>
     <table>
       <thead>
         <tr>
-          <th style="width:30px">#</th>
-          <th>Qty</th>
-          <th>Length (mm)</th>
-          <th>Thickness (blank = default)</th>
+          <th style="width:30px" data-hc="all" title="Select all">#</th>
+          <th data-hc="0" title="Click to select the whole column">Qty</th>
+          <th data-hc="1" title="Click to select the whole column">Length (mm)</th>
+          <th data-hc="2" title="Click to select the whole column">Thickness (blank = default)</th>
           <th style="width:34px"></th>
         </tr>
       </thead>
@@ -744,6 +750,7 @@ body.qm #fi label:has([data-k="po"]) { display: none; }
     <div class="bar">
       <button id="add" type="button">+ Add row</button>
       <button id="clr" type="button">Clear</button>
+      <button id="dsel" type="button" title="Click row numbers to select rows first">Delete selected rows</button>
       <button id="smp" type="button">Load sample</button>
       <button id="pst" type="button">Paste / Convert text</button>
       <span id="tot" style="margin-left:auto"></span>
@@ -3151,12 +3158,146 @@ if (typeof document !== "undefined") {
     // Vertical capacity is derived from panel thickness and truck height; width stacking selects 1 or 2 rows.
   }
 
+  // ---- Excel-like selection in the Panels table ----
+  // click a column title / row number to select it, Shift+click or drag to extend, Delete clears,
+  // Ctrl+C / Ctrl+X copy, Ctrl+V pastes at the selection. Typing in the last row adds a new row.
+  const PK = ["q", "l", "t"];
+  let SEL = null;
+  let ANCHOR = null;
+  let DRAG = false;
+  const panelCard = () => $("rows").closest(".card");
+  panelCard().tabIndex = -1;
+  const isField = el => /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
+  const focusSurface = () => {
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    panelCard().focus({ preventScroll: true });
+  };
+  const setSel = (ar, ac, br, bc) => {
+    SEL = { r1: Math.min(ar, br), r2: Math.max(ar, br), c1: Math.min(ac, bc), c2: Math.max(ac, bc) };
+    paintSel();
+  };
+  const clearSel = () => { SEL = null; paintSel(); };
+  const forSel = fn => {
+    if (!SEL) return;
+    for (let r = SEL.r1; r <= Math.min(SEL.r2, S.rows.length - 1); r++) for (let c = SEL.c1; c <= SEL.c2; c++) fn(r, c);
+  };
+  function paintSel() {
+    const tb = $("rows");
+    const head = tb.closest("table").tHead;
+    tb.querySelectorAll(".sel, .selh").forEach(el => el.classList.remove("sel", "selh"));
+    head.querySelectorAll(".selh").forEach(el => el.classList.remove("selh"));
+    if (!SEL) return;
+    const n = S.rows.length;
+    if (SEL.r1 >= n) { SEL = null; return; }
+    if (SEL.r2 >= n) SEL.r2 = n - 1;
+    Array.from(tb.rows).forEach((tr, r) => {
+      if (r < SEL.r1 || r > SEL.r2) return;
+      if (SEL.c1 === 0 && SEL.c2 === 2) tr.cells[0].classList.add("selh");
+      for (let c = SEL.c1; c <= SEL.c2; c++) tr.cells[c + 1].classList.add("sel");
+    });
+    if (SEL.r1 === 0 && SEL.r2 === n - 1) {
+      for (let c = SEL.c1; c <= SEL.c2; c++) head.querySelector(`[data-hc="${c}"]`).classList.add("selh");
+    }
+  }
+  const selTSV = () => {
+    const lines = [];
+    for (let r = SEL.r1; r <= Math.min(SEL.r2, S.rows.length - 1); r++) {
+      const cells = [];
+      for (let c = SEL.c1; c <= SEL.c2; c++) cells.push(String(S.rows[r][PK[c]] ?? ""));
+      lines.push(cells.join("\t"));
+    }
+    while (lines.length > 1 && /^\t*$/.test(lines[lines.length - 1])) lines.pop();
+    return lines.join("\n");
+  };
+  const clearCells = () => { forSel((r, c) => { S.rows[r][PK[c]] = ""; }); rowsUI(); save(); };
+
+  $("rows").closest("table").tHead.addEventListener("click", e => {
+    const th = e.target.closest("[data-hc]");
+    if (!th) return;
+    const last = S.rows.length - 1;
+    if (th.dataset.hc === "all") {
+      setSel(0, 0, last, 2);
+    } else {
+      const c = Number(th.dataset.hc);
+      if (e.shiftKey && ANCHOR && SEL && SEL.r1 === 0 && SEL.r2 === last) setSel(0, ANCHOR.c, last, c);
+      else { setSel(0, c, last, c); ANCHOR = { r: 0, c }; }
+    }
+    focusSurface();
+  });
+
+  $("rows").addEventListener("click", e => {
+    const h = e.target.closest("[data-rh]");
+    if (!h) return;
+    const r = Number(h.dataset.rh);
+    if (e.shiftKey && ANCHOR) setSel(ANCHOR.r, 0, r, 2);
+    else { setSel(r, 0, r, 2); ANCHOR = { r, c: 0 }; }
+    focusSurface();
+  });
+
+  $("rows").addEventListener("mousedown", e => {
+    const d = e.target.dataset;
+    if (d.r == null) return;
+    const r = Number(d.r);
+    const c = PK.indexOf(d.c);
+    if (e.shiftKey && ANCHOR) {
+      e.preventDefault();
+      setSel(ANCHOR.r, ANCHOR.c, r, c);
+      focusSurface();
+      return;
+    }
+    ANCHOR = { r, c };
+    DRAG = true;
+    if (SEL) clearSel();
+  });
+
+  $("rows").addEventListener("mouseover", e => {
+    if (!DRAG || !ANCHOR) return;
+    const d = e.target.dataset;
+    if (d.r == null) return;
+    const r = Number(d.r);
+    const c = PK.indexOf(d.c);
+    if (!SEL && r === ANCHOR.r && c === ANCHOR.c) return;
+    setSel(ANCHOR.r, ANCHOR.c, r, c);
+    window.getSelection().removeAllRanges();
+    focusSurface();
+  });
+
+  document.addEventListener("mouseup", () => { DRAG = false; });
+  document.addEventListener("mousedown", e => {
+    if (SEL && !panelCard().contains(e.target)) clearSel();
+  });
+
+  panelCard().addEventListener("keydown", e => {
+    if (!SEL || isField(e.target)) return;
+    if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); clearCells(); }
+    else if (e.key === "Escape") clearSel();
+  });
+
+  ["copy", "cut"].forEach(ev => panelCard().addEventListener(ev, e => {
+    if (!SEL || isField(e.target)) return;
+    e.clipboardData.setData("text/plain", selTSV());
+    e.preventDefault();
+    if (ev === "cut") clearCells();
+  }));
+
+  $("dsel").onclick = () => {
+    if (!SEL || SEL.c1 !== 0 || SEL.c2 !== 2) return;
+    S.rows.splice(SEL.r1, SEL.r2 - SEL.r1 + 1);
+    SEL = null;
+    rowsUI();
+    save();
+  };
+
   function rowsUI() {
+    // always keep one empty row at the bottom (auto-add row)
+    const filled = r => r && (String(r.q ?? "").trim() !== "" || String(r.l ?? "").trim() !== "" || String(r.t ?? "").trim() !== "");
+    if (!S.rows.length || filled(S.rows[S.rows.length - 1])) S.rows.push({ q: "", l: "", t: "" });
     $("rows").innerHTML = S.rows
-      .map((r, i) => `<tr><td style="text-align:center">${i + 1}</td><td><input data-r="${i}" data-c="q" value="${esc(r.q)}"></td><td><input data-r="${i}" data-c="l" value="${esc(r.l)}"></td><td><input data-r="${i}" data-c="t" list="dlt" value="${esc(r.t)}"></td><td><button data-del="${i}" type="button" style="border:0">✕</button></td></tr>`)
+      .map((r, i) => `<tr><td class="rh" data-rh="${i}" title="Click to select the whole row">${i + 1}</td><td><input data-r="${i}" data-c="q" value="${esc(r.q)}"></td><td><input data-r="${i}" data-c="l" value="${esc(r.l)}"></td><td><input data-r="${i}" data-c="t" list="dlt" value="${esc(r.t)}"></td><td><button data-del="${i}" type="button" style="border:0">✕</button></td></tr>`)
       .join("") +
       `<datalist id="dlt">${["25", "50", "75", "100", "150", "25 SLAB", "50 SLAB", "75 SLAB", "100 SLAB", "150 SLAB"].map(o => `<option value="${o}">`).join("")}</datalist>`;
     totals();
+    paintSel();
   }
 
   function totals() {
@@ -3177,6 +3318,16 @@ if (typeof document !== "undefined") {
       S.rows[d.r][d.c] = e.target.value;
       totals();
       save();
+      // typing in the last row opens a new empty row below it
+      if (Number(d.r) === S.rows.length - 1 && String(e.target.value).trim() !== "") {
+        const pos = e.target.selectionStart;
+        rowsUI();
+        const inp = $("rows").querySelector(`input[data-r="${d.r}"][data-c="${d.c}"]`);
+        if (inp) {
+          inp.focus();
+          try { inp.setSelectionRange(pos, pos); } catch (x) {}
+        }
+      }
     }
   };
 
@@ -3214,12 +3365,19 @@ if (typeof document !== "undefined") {
   $("rows").closest(".card").onpaste = e => {
     if (e.target.tagName === "TEXTAREA") return;
     const tx = (e.clipboardData || window.clipboardData).getData("text");
+    if (SEL && e.target.dataset.r == null && !/\t|\n/.test(tx.trim()) && !/PCS/i.test(tx)) {
+      e.preventDefault();
+      forSel((r, c) => { S.rows[r][PK[c]] = tx.trim().replace(/,/g, ""); });
+      rowsUI();
+      save();
+      return;
+    }
     if (!/\t|\n/.test(tx.trim()) && !/PCS/i.test(tx)) return;
     e.preventDefault();
     const d = e.target.dataset;
     const K = ["q", "l", "t"];
-    const r0 = d.r != null ? Number(d.r) : S.rows.length;
-    const c0 = d.r != null ? K.indexOf(d.c) : 0;
+    const r0 = d.r != null ? Number(d.r) : (SEL ? SEL.r1 : S.rows.length);
+    const c0 = d.r != null ? K.indexOf(d.c) : (SEL ? SEL.c1 : 0);
     let i = 0;
 
     tx.replace(/\r/g, "").split("\n").filter(x => x.trim() !== "").forEach(line => {
@@ -3240,6 +3398,7 @@ if (typeof document !== "undefined") {
       });
     });
 
+    SEL = null;
     rowsUI();
     save();
   };
