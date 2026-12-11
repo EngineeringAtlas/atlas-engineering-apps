@@ -39,9 +39,3 @@ Static site hosted on Vercel. There is no build step: push `index.html` to the r
 
 Everything runs in the browser and no data is sent anywhere.
 
-## Files
-
-```
-index.html   the complete app
-README.md
-```
