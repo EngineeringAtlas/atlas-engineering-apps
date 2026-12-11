@@ -786,6 +786,14 @@ body:not(.dark) main .card > h3 { color: #f1f3f6; }
 body:not(.dark) .sum b { color: #ffffff; }
 /* the Material Summary / Door summary tab bars get the same tile shape as the truck plan tab bar */
 body:not(.dark) :is(#qres > .bar, #dres > .bar) { padding: 7px; border: 1px solid var(--border); border-radius: 11px; }
+/* Mobile print preview: the printed pages are shown scaled to fit the phone's portrait width (--fit is set by the script below). Desktop and print are untouched. */
+@media screen and (max-width:760px) {
+  #lists, #cut, #plan, #qsum, #dsum { background:#e4e7ec; padding:10px 6px; border-radius:10px; overflow:hidden; }
+  body.dark #lists, body.dark #cut, body.dark #plan, body.dark #qsum, body.dark #dsum { background:#0c0e12; }
+  #lists .pg, #cut .pg, #qsum .pg, #dsum .pg, #plan .pg { width:680px; max-width:none; zoom:var(--fit,1); margin:0 auto 10px; box-shadow:0 2px 10px rgba(0,0,0,.2); }
+  #plan .truck { overflow:visible; }
+  #plan .truck > div { min-width:0; width:max-content; zoom:var(--fit,1); margin:0 auto; }
+}
 </style>
 </head>
 <body>
@@ -3219,6 +3227,25 @@ function cutPage(p, rows, logo, slabPage, thick) {
   }
   $a("adm").onclick = () => { dlg.hidden = false; gate(); };
   window.addEventListener("keydown", e => { if (e.key === "Escape" && !dlg.hidden) lock(); });
+})();
+// Mobile print preview: scale the printed pages to fit the phone's portrait width (CSS reads --fit; desktop and print are untouched)
+(function () {
+  const mq = window.matchMedia("(max-width:760px)"), hosts = ["lists", "cut", "plan", "qsum", "dsum"].map(id => document.getElementById(id)).filter(Boolean);
+  let raf = 0;
+  const fit = () => {
+    raf = 0;
+    hosts.forEach(h => h.querySelectorAll(".pg, .truck > div").forEach(el => {
+      if (!mq.matches) { el.style.removeProperty("--fit"); return; }
+      const avail = h.clientWidth - 12; if (avail <= 0) return;
+      el.style.setProperty("--fit", "1");
+      const nat = el.offsetWidth || 680, s = Math.min(1, avail / nat).toFixed(4);
+      el.style.setProperty("--fit", s === "1.0000" ? "1" : s);
+    }));
+  };
+  const kick = () => { if (!raf) raf = requestAnimationFrame(fit); };
+  hosts.forEach(h => { new MutationObserver(kick).observe(h, { childList: true, subtree: true }); if (window.ResizeObserver) new ResizeObserver(kick).observe(h); });
+  if (mq.addEventListener) mq.addEventListener("change", kick); else mq.addListener(kick);
+  window.addEventListener("resize", kick); window.addEventListener("orientationchange", kick); kick();
 })();
 </script>
 </body>
