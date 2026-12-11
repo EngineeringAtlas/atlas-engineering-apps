@@ -1538,6 +1538,7 @@ body:not(.dark) :is(main .card, #res > .bar, #qres > .bar, #dres > .bar, .sum di
   --btn-bg: #343a47;
   --btn-hover: #3f4655;
   --th-bg: #323847;
+  --surface-2: #20242d; /* AWP / ACP / ARP / APS chips, table headers, size cells */
   --sum-bg: #292e39;
   --info-bg: #343b49;
   --info-text: #e6e9ee;
