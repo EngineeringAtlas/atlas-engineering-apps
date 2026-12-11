@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Truck Packing Planner</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="np app-header">
+  <div class="brand-lockup">
+    <div class="brand-mark"><img src="assets/logo.webp" alt="Atlas Manufacturing Corporation"></div>
+    <div class="brand-copy">
+      <strong>ENGINEERING TOOLS</strong>
+      <span>Project workspace</span>
+    </div>
+  </div>
+  <nav class="mode-switch" aria-label="Workspace">
+    <button id="m1" class="on" type="button">Truck plan</button>
+    <button id="m2" type="button">Quotation</button>
+    <button id="m3" type="button">Door summary</button>
+  </nav>
+  <div class="head-actions">
+    <button id="svw" type="button" title="Saves the truck plan, the quotation and the door summary together">Save Project</button>
+    <button id="pdfw" type="button" title="Choose which sections to include in a PDF">Save PDF</button>
+    <button id="opw" type="button" title="Open any saved project file">Open</button>
+    <input type="file" id="ldw" accept=".json" hidden>
+    <span class="hd-sep" aria-hidden="true"></span>
+    <button id="adm" class="ibtn" type="button" title="Admin Tools" aria-label="Admin Tools"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg></button>
+    <button id="dm" class="ibtn" type="button" title="Switch to dark mode" aria-label="Toggle dark / light mode"></button>
+  </div>
+</header>
+<div id="pdf-dialog" class="pdf-dialog" aria-hidden="true">
+  <div class="pdf-dialog-backdrop" data-pdf-close></div>
+  <section class="pdf-dialog-card" role="dialog" aria-modal="true" aria-labelledby="pdf-dialog-title">
+    <div class="pdf-dialog-head">
+      <div><h2 id="pdf-dialog-title">Save PDF</h2><p>Choose which sections to include in your PDF.</p></div>
+      <button type="button" class="pdf-dialog-x" data-pdf-close aria-label="Close">×</button>
+    </div>
+    <div class="pdf-checks">
+      <label><input type="checkbox" id="pdf-inc-packing" checked> <span><strong>Truck Packing List</strong><small>Generated truck packing list pages</small></span></label>
+      <label><input type="checkbox" id="pdf-inc-material" checked> <span><strong>Material Summary</strong><small>Generated material summary</small></span></label>
+      <label><input type="checkbox" id="pdf-inc-doors" checked> <span><strong>Door Summary</strong><small>Generated door summary</small></span></label>
+      <label><input type="checkbox" id="pdf-inc-cutting"> <span><strong>Cutting List</strong><small>Panel cutting list pages</small></span></label>
+      <label><input type="checkbox" id="pdf-inc-truck-plan"> <span><strong>Truck Plan</strong><small>Truck loading layout</small></span></label>
+    </div>
+    <div class="pdf-dialog-actions">
+      <button type="button" class="pdf-select-all" id="pdf-select-all">Select all</button>
+      <span></span>
+      <button type="button" data-pdf-close>Cancel</button>
+      <button type="button" class="pdf-confirm" id="pdf-confirm">Continue to PDF</button>
+    </div>
+  </section>
+</div>
+<div id="admDlg" class="adm-back np" hidden></div>
+<main>
+  <div class="card np">
+    <h3 style="display:flex;justify-content:space-between;align-items:center">
+      Project details
+      <button id="cpi" type="button" style="text-transform:none">Clear</button>
+    </h3>
+    <div class="g" id="fi"></div>
+  </div>
+
+  <div class="card np tk">
+    <h3>Truck &amp; panel settings</h3>
+    <div class="g" id="fs"></div>
+  </div>
+
+  <div class="card np tk">
+    <h3>
+      Panels
+      <span style="text-transform:none;font-weight:400">
+        — paste cells copied from Excel
+      </span>
+    </h3>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:30px" data-hc="all" title="Select all">#</th>
+          <th data-hc="0" title="Click to select the whole column">Qty</th>
+          <th data-hc="1" title="Click to select the whole column">Length (mm)</th>
+          <th data-hc="2" title="Click to select the whole column">Thickness (blank = default)</th>
+          <th style="width:34px"></th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="bar">
+      <button id="add" type="button">+ Add row</button>
+      <button id="clr" type="button">Clear</button>
+      <button id="dsel" type="button" title="Click row numbers to select rows first">Delete selected rows</button>
+      <button id="smp" type="button">Load sample</button>
+      <button id="pst" type="button">Paste / Convert text</button>
+      <span id="tot" style="margin-left:auto"></span>
+    </div>
+    <div id="pbox" style="display:none;margin-top:8px">
+      <textarea id="pta" rows="5" style="width:100%" placeholder="Paste lines like  3.300M × 1.150M × 75MM = 6 PCS.   or   qty, length_mm, thickness   (tab / comma separated)"></textarea>
+      <div class="bar">
+        <button id="pgo" type="button">Add to table</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="bar np" style="margin:0 0 12px">
+    <button class="p tk" id="go" type="button">CREATE TRUCK PACKING</button>
+    <button id="sv" class="tk" type="button" title="Saves the truck plan only">Save project</button>
+    <label class="tk" style="flex-direction:row;gap:6px;align-items:center">
+      Open <input type="file" id="ld" accept=".json">
+    </label>
+  </div>
+
+  <div id="qt">
+    <div class="card np"><h3>Quotation settings</h3><div class="g" id="qset"></div></div>
+    <div id="qsecs"></div>
+    <div class="bar np" style="margin:0 0 12px">
+      <button id="qaw" type="button">+ Wall</button>
+      <button id="qac" type="button">+ Ceiling</button>
+      <button id="qar" type="button">+ Roof</button>
+    </div>
+    <div class="card np" id="qtr"></div>
+    <div class="bar np" style="margin:0 0 12px"><button class="p" id="qgo" type="button">CREATE QUOTATION</button>
+      <button id="svq" type="button" title="Saves the quotation only">Save project</button>
+      <label style="flex-direction:row;gap:6px;align-items:center">
+        Open <input type="file" id="ldq" accept=".json">
+      </label></div>
+    <div id="qres" style="display:none">
+      <div class="bar np">
+        <button class="on" type="button">Material Summary</button>
+        <button id="qpr" type="button" style="margin-left:auto">Print / Save PDF</button>
+      </div>
+      <div id="qsum" style="margin-top:10px"></div>
+    </div>
+  </div>
+
+  <div id="dt">
+    <div class="card np">
+      <h3>
+        Doors
+        <span style="text-transform:none;font-weight:400">
+          — paste cells copied from Excel
+        </span>
+      </h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:30px" data-hc="all" title="Select all">#</th>
+            <th data-hc="0" title="Click to select the whole column">Name</th>
+            <th data-hc="1" title="Thickness of the wall the door is installed in. It sets the Nail Screw length and the Stainless Capping depth.">Wall thickness</th>
+            <th data-hc="2" title="Click to select the whole column">Width</th>
+            <th data-hc="3" title="Click to select the whole column">Height</th>
+            <th data-hc="4" title="Click to select the whole column">Type</th>
+            <th data-hc="5" title="Click to select the whole column">L/R</th>
+            <th style="width:34px"></th>
+          </tr>
+        </thead>
+        <tbody id="drows"></tbody>
+      </table>
+      <div class="bar">
+        <button id="dadd" type="button">+ Add row</button>
+        <button id="dclr" type="button">Clear</button>
+        <button id="ddel" type="button" title="Click row numbers to select rows first">Delete selected rows</button>
+        <button id="dsmp" type="button">Load sample</button>
+        <span id="dtot" style="margin-left:auto;font-size:12px;color:var(--muted);font-weight:650"></span>
+      </div>
+    </div>
+    <div class="bar np" style="margin:0 0 12px">
+      <button class="p" id="dgo" type="button">CREATE DOOR SUMMARY</button>
+      <button id="svd" type="button" title="Saves the door summary only">Save project</button>
+      <label style="flex-direction:row;gap:6px;align-items:center">
+        Open <input type="file" id="ldd" accept=".json">
+      </label>
+    </div>
+    <div id="dres" style="display:none">
+      <div class="bar np">
+        <button class="on" type="button">Door summary</button>
+        <button id="dcp" type="button" style="margin-left:auto">Copy text</button>
+        <button id="dpr" type="button">Print / Save PDF</button>
+      </div>
+      <div id="dsum" style="margin-top:10px"></div>
+    </div>
+  </div>
+
+  <div id="msg"></div>
+  <div id="sum" class="sum np tk"></div>
+
+  <div id="res" class="tk" style="display:none">
+    <div class="bar np">
+      <button id="t1" class="on" type="button">Truck plan</button>
+      <button id="t2" type="button">Packing lists</button>
+      <button id="t3" type="button">Cutting List</button>
+      <button id="edl" type="button" style="display:none">Edit list: OFF</button>
+      <button id="pr" type="button" style="margin-left:auto">Print / Save PDF</button>
+    </div>
+    <div id="plan" style="margin-top:10px"></div>
+    <div id="lists" style="display:none;margin-top:10px"></div>
+    <div id="cut" style="display:none;margin-top:10px"></div>
+  </div>
+</main>
+
+<script src="core.js"></script>
+<script src="app.js"></script>
+<script src="modules.js"></script>
+</body>
+</html>
