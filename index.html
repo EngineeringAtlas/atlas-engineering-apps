@@ -181,7 +181,7 @@ body.qm .tk { display: none !important; }
   #qt table.bt { max-width: none; }
 }
 #qt td.c, #qt th { text-align: center; }
-/* Quotation view: the shared Project info hides the packing-list-only fields (they stay in the Truck plan view) */
+/* Material Summary view: the shared Project info hides the packing-list-only fields (they stay in the Truck plan view) */
 body.qm #fi .pt,
 body.qm #fi label:has([data-k="outSkin"]),
 body.qm #fi label:has([data-k="inSkin"]),
@@ -807,11 +807,11 @@ body:not(.dark) :is(#qres > .bar, #dres > .bar) { padding: 7px; border: 1px soli
   </div>
   <nav class="mode-switch" aria-label="Workspace">
     <button id="m1" class="on" type="button">Truck plan</button>
-    <button id="m2" type="button">Quotation</button>
+    <button id="m2" type="button">Material Summary</button>
     <button id="m3" type="button">Door summary</button>
   </nav>
   <div class="head-actions">
-    <button id="svw" type="button" title="Saves the truck plan, the quotation and the door summary together">Save Project</button>
+    <button id="svw" type="button" title="Saves the truck plan, the material summary and the door summary together">Save Project</button>
     <button id="pdfw" type="button" title="Choose which sections to include in a PDF">Save PDF</button>
     <button id="opw" type="button" title="Open any saved project file">Open</button>
     <input type="file" id="ldw" accept=".json" hidden>
@@ -914,7 +914,7 @@ body:not(.dark) :is(#qres > .bar, #dres > .bar) { padding: 7px; border: 1px soli
     </label>
   </div>
   <div id="qt">
-    <div class="card np"><h3>Quotation settings</h3><div class="g" id="qset"></div></div>
+    <div class="card np"><h3>Material Summary settings</h3><div class="g" id="qset"></div></div>
     <div id="qsecs"></div>
     <div class="bar np" style="margin:0 0 12px">
       <button id="qaw" type="button">+ Wall</button>
@@ -922,8 +922,8 @@ body:not(.dark) :is(#qres > .bar, #dres > .bar) { padding: 7px; border: 1px soli
       <button id="qar" type="button">+ Roof</button>
     </div>
     <div class="card np" id="qtr"></div>
-    <div class="bar np" style="margin:0 0 12px"><button class="p" id="qgo" type="button">CREATE QUOTATION</button>
-      <button id="svq" type="button" title="Saves the quotation only">Save project</button>
+    <div class="bar np" style="margin:0 0 12px"><button class="p" id="qgo" type="button">CREATE MATERIAL SUMMARY</button>
+      <button id="svq" type="button" title="Saves the material summary only">Save project</button>
       <label style="flex-direction:row;gap:6px;align-items:center">
         Open <input type="file" id="ldq" accept=".json">
       </label></div>
@@ -1054,9 +1054,9 @@ const CFG = (() => {
     Q("q.uPer", "U-Bolts per turn buckle", "pcs", 4, "", "T-Runner / other accessories"),
     Q("q.ropeAllow", "Steel rope allowance factor", "factor", 1.2, "Multiplier on the rope length", "T-Runner / other accessories", 0.001),
     Q("q.ropeRound", "Steel rope round-up step", "m", 25, "Rope length rounded up to this step", "T-Runner / other accessories", 1),
-    Q("q.rope", "Default rope per bracket", "m", 3.5, "Default for new quotations", "T-Runner / other accessories"),
-    Q("q.mush", "Default mushroom bolts", "pcs", 12, "Default for new quotations", "T-Runner / other accessories"),
-    Q("q.trT", "Default T-Runner thickness", "mm", 50, "Default for new quotations", "T-Runner / other accessories", 1)
+    Q("q.rope", "Default rope per bracket", "m", 3.5, "Default for new material summaries", "T-Runner / other accessories"),
+    Q("q.mush", "Default mushroom bolts", "pcs", 12, "Default for new material summaries", "T-Runner / other accessories"),
+    Q("q.trT", "Default T-Runner thickness", "mm", 50, "Default for new material summaries", "T-Runner / other accessories", 1)
   ]);
   const D = (k, n, v, d) => ({ m: "d", g: "Door material summary (per door)", k, n, u: "pcs", v, d, min: 0 });
   CFG.reg([
@@ -2400,7 +2400,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
     });
     fields("fi", INF); save();
   };
-  // Three kinds of project file:  truck plan only  |  quotation only  |  whole project (both)
+  // Three kinds of project file:  truck plan only  |  material summary only  |  whole project (both)
   const INFO_KEYS = ["customer", "project", "location", "po", "prep", "chk", "prepCustom", "chkCustom", "ptype", "inSkin", "outSkin", "date"];
   const datePrefix = () => { const d = new Date(); const mm = String(d.getMonth() + 1).padStart(2, "0"); const dd = String(d.getDate()).padStart(2, "0"); const yy = String(d.getFullYear()).slice(-2); return `${mm}.${dd}.${yy}`; };
   const fileBase = () => `${datePrefix()} ${String(S.p.project || "").replace(/[\\/:*?"<>|]/g, "-").trim() || "Project"}`;
@@ -2424,18 +2424,18 @@ function cutPage(p, rows, logo, slabPage, thick) {
   };
   $("svq").onclick = () => {
     const info = {}; INFO_KEYS.forEach(k => { info[k] = S.p[k]; });
-    saveJSON({ kind: "quotation", p: info, q: S.q }, fileBase() + " Quotation.json", "Quotation");
+    saveJSON({ kind: "material", p: info, q: S.q }, fileBase() + " Material Summary.json", "Material Summary");
   };
   $("svw").onclick = () => {
-    saveJSON(Object.assign({ kind: "project" }, S), fileBase() + ".json", "Whole project (truck plan, quotation & door summary)");
+    saveJSON(Object.assign({ kind: "project" }, S), fileBase() + ".json", "Whole project (truck plan, material summary & door summary)");
   };
   const openProject = e => {
     const f = e.target.files[0]; if (!f) return; const fr = new FileReader();
     fr.onload = () => {
       try {
         const o = JSON.parse(fr.result); const kind = o.kind; delete o.kind;
-        if (kind === "quotation") {
-          if (!o.q) throw new Error("no quotation data"); Object.assign(S.p, o.p || {}); S.q = o.q;
+        if (kind === "material" || kind === "quotation") { // "quotation" = files saved by older versions
+          if (!o.q) throw new Error("no material summary data"); Object.assign(S.p, o.p || {}); S.q = o.q;
         } else if (kind === "doors") {
           if (!o.d) throw new Error("no door data"); Object.assign(S.p, o.p || {}); S.d = o.d;
         } else {
@@ -2562,8 +2562,8 @@ function cutPage(p, rows, logo, slabPage, thick) {
       $("msg").innerHTML = `<div class="err">TRUCK PACKING ERROR\n\n${esc(err.message)}</div>`;
     }
   };
-/* ===== MODULES: Quotation, Door Summary, Admin Tools ===== */
-  // QUOTATION - uses the same Project info (S.p) as the truck plan; its own data is stored in S.q,
+/* ===== MODULES: Material Summary, Door Summary, Admin Tools ===== */
+  // MATERIAL SUMMARY - uses the same Project info (S.p) as the truck plan; its own data is stored in S.q,
   // so "Save project" / "Open" keep both together.
   const Qt = (() => {
     const A = k => CFG.get(k); const x = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
@@ -2768,10 +2768,10 @@ function cutPage(p, rows, logo, slabPage, thick) {
     $("qgo").onclick = () => { $("qres").style.display = ""; $("qsum").innerHTML = sumHTML(); };
     $("qpr").onclick = () => {
       let ps = document.getElementById("pgs"); if (!ps) { ps = document.createElement("style"); ps.id = "pgs"; document.head.appendChild(ps); }
-      ps.textContent = "@page{size:letter portrait;margin:.25in}"; const old = document.title; document.title = fileBase() + " QUOTATION";
+      ps.textContent = "@page{size:letter portrait;margin:.25in}"; const old = document.title; document.title = fileBase() + " MATERIAL SUMMARY";
       window.onafterprint = () => { document.title = old; }; window.print(); setTimeout(() => { document.title = old; }, 1500);
     };
-    // Mode switch (Truck plan / Quotation)
+    // Mode switch (Truck plan / Material Summary)
     const setMode = m => {
       document.body.classList.toggle("qm", m === 2); document.body.classList.toggle("dm", m === 3); $("m1").className = m === 1 ? "on" : "";
       $("m2").className = m === 2 ? "on" : ""; $("m3").className = m === 3 ? "on" : ""; if (m === 2) live(); if (m === 3) Dr.live();
@@ -3163,7 +3163,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
 // ADMIN TOOLS - password protected editor for the calculation settings (CFG)
 (function () {
   const HASH = "9dfa7cf4b9df5b10a262bc73ca2c6c1dbdd41e9332eb4c42a58d16d0d6b49b0b"; // SHA-256 of the admin password (the password itself is not stored in this file)
-  const $a = id => document.getElementById(id); const MODS = [["t", "Truck Plan"], ["q", "Quotation"], ["d", "Door Summary"]];
+  const $a = id => document.getElementById(id); const MODS = [["t", "Truck Plan"], ["q", "Material Summary"], ["d", "Door Summary"]];
   const dlg = $a("admDlg"); let cur = "t"; CFG.applyAll();
   // ----- Admin screen -----
   const hex = async t => { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); };
@@ -3221,7 +3221,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
       CFG.resetMod(cur); CFG.save(); CFG.applyAll(); refresh(); screen(); msg("Module restored to defaults.", "ok");
     };
   }
-  // re-draw the quotation inputs so size columns follow the new values (other results update on the next Generate)
+  // re-draw the material summary inputs so size columns follow the new values (other results update on the next Generate)
   function refresh() {
     try { const e = document.querySelector('#qt select[data-p="len"]'); if (e) e.dispatchEvent(new Event("change", { bubbles: true })); } catch (err) {}
   }
