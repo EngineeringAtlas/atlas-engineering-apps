@@ -33,9 +33,5 @@ The app starts blank every time, so save a project file.
 
 The gear icon opens a password-protected editor for the calculation settings (truck sizes, hardware per piece, round-ups, door materials). Settings are stored in the browser, not in project files. Ask the repository owner for access.
 
-## Deployment
 
-Static site hosted on Vercel. There is no build step: push `index.html` to the repository and Vercel publishes it.
-
-Everything runs in the browser and no data is sent anywhere.
 
