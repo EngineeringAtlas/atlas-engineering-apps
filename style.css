@@ -1517,3 +1517,35 @@ body.dark .app-header .head-actions button.ibtn { color: #b4bac4; }
 .app-header .head-actions button.ibtn svg { transition: transform .35s var(--ease); display: block; }
 .app-header #dm::before, .app-header #dm::after { content: none !important; }
 @media (max-width: 760px) { .hd-sep { display: none; } .app-header .head-actions button.ibtn { width: 36px; height: 36px; } }
+
+/* ==========================================================================
+   LIGHT MODE: TILES IN THE HEADER COLOUR
+   Cards, result tab bars and summary tiles use the same ink colour as the header.
+   Text, inputs, tables and buttons inside them switch to light-on-dark so they stay readable.
+   Dark mode is unchanged. Delete this whole block to go back to white tiles.
+   ========================================================================== */
+body:not(.dark) :is(main .card, #res > .bar, #qres > .bar, #dres > .bar, .sum div) {
+  --card-bg: #292e39;
+  --text: #eef0f4;
+  --muted: #b3bac6;
+  --border: #3d4452;
+  --line: #3d4452;
+  --input-bg: #20242d;
+  --input-border: #485061;
+  --disabled-bg: #2f3541;
+  --disabled-text: #7d8592;
+  --placeholder: #7f8794;
+  --btn-bg: #343a47;
+  --btn-hover: #3f4655;
+  --th-bg: #323847;
+  --sum-bg: #292e39;
+  --info-bg: #343b49;
+  --info-text: #e6e9ee;
+  background: var(--card-bg);
+  color: var(--text);
+  color-scheme: dark; /* white calendar icon, dark pickers and scrollbars inside the tiles */
+}
+body:not(.dark) main .card > h3 { color: #f1f3f6; }
+body:not(.dark) .sum b { color: #ffffff; }
+/* the Material Summary / Door summary tab bars get the same tile shape as the truck plan tab bar */
+body:not(.dark) :is(#qres > .bar, #dres > .bar) { padding: 7px; border: 1px solid var(--border); border-radius: 11px; }
