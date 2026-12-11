@@ -3751,41 +3751,88 @@ function cutPage(p, rows, logo, slabPage, thick) {
   rowsUI();
   hint();
 
-  // Combined PDF export with section selection (all sections are selected by default).
+  // ---------------------------------------------------------------------------
+  // PDF export. Pick the sections and the format:
+  //   - One multi-page PDF: every selected page together in a single file.
+  //   - Separate single-page PDFs: one file per page, all named the same way
+  //     ("<date> <project> - <section> - Page n").
+  // A browser can only write a PDF through its own print dialog, so the single-page
+  // mode opens that dialog once per page with the file name already filled in
+  // (the page title is the default file name).
+  // ---------------------------------------------------------------------------
   const pdfDialog = $("pdf-dialog");
   const pdfChecks = [$("pdf-inc-packing"), $("pdf-inc-material"), $("pdf-inc-doors"), $("pdf-inc-cutting"), $("pdf-inc-truck-plan")];
+  const pdfSeq = $("pdf-seq");
   const closePdfDialog = () => { pdfDialog.classList.remove("open"); pdfDialog.setAttribute("aria-hidden", "true"); };
   $("pdfw").onclick = () => { pdfDialog.classList.add("open"); pdfDialog.setAttribute("aria-hidden", "false"); };
   pdfDialog.querySelectorAll("[data-pdf-close]").forEach(b => b.addEventListener("click", closePdfDialog));
   $("pdf-select-all").onclick = () => { const all = pdfChecks.every(c => c.checked); pdfChecks.forEach(c => c.checked = !all); $("pdf-select-all").textContent = all ? "Select all" : "Clear all"; };
-  $("pdf-confirm").onclick = () => {
-    const chosen = pdfChecks.map(c => c.checked);
-    if (!chosen.some(Boolean)) { alert("Select at least one section to include."); return; }
-    closePdfDialog();
+
+  // Sections in the order they appear in the PDF. get() returns the generated content
+  // (a DOM element or an HTML string), or null when it has not been generated yet.
+  const PDF_SECTIONS = [
+    { name: "Truck Packing List", empty: "Truck packing list has not been generated yet.", get: () => ($("res").style.display !== "none" && $("lists").innerHTML.trim() ? $("lists") : null) },
+    { name: "Material Summary", empty: "Material summary has not been generated yet.", get: () => ($("qres").style.display !== "none" && $("qsum").innerHTML.trim() ? $("qsum") : null) },
+    { name: "Door Summary", empty: "Door summary has not been generated yet.", get: () => ($("dres").style.display !== "none" && $("dsum").innerHTML.trim() ? $("dsum") : null) },
+    { name: "Cutting List", empty: "Cutting list has not been generated yet.", get: () => cutHTML(S.p, S.rows, currentLogo()) },
+    { name: "Truck Plan", empty: "Truck plan has not been generated yet.", get: () => ($("res").style.display !== "none" && $("plan").innerHTML.trim() ? $("plan") : null) }
+  ];
+
+  // A fresh, detached copy of a section (works for DOM elements and for HTML strings such as the cutting list).
+  const pdfClone = src => {
+    if (!src) return null;
+    if (typeof src === "string") {
+      if (!src.trim()) return null;
+      const d = document.createElement("div");
+      d.innerHTML = src;
+      return d;
+    }
+    const c = src.cloneNode(true);
+    c.removeAttribute("id");
+    c.style.display = "block";
+    return c;
+  };
+
+  // The printable pages of a section: every .pg sheet; for the truck plan, as many truck drawings
+  // per Letter page as fit (the same packing the multi-page PDF gets); otherwise the whole section.
+  const PDF_PAGE_H = 1008; // printable height of a Letter page in CSS px (11in minus 2 x 0.25in margins)
+  const pdfPages = node => {
+    const sheets = [...node.querySelectorAll(".pg")];
+    if (sheets.length) return sheets;
+    const trucks = [...node.querySelectorAll(".truck")];
+    if (!trucks.length) return [node];
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:fixed;left:-12000px;top:0;width:8in;";
+    probe.appendChild(node);
+    document.body.appendChild(probe);
+    const heights = trucks.map(t => {
+      const inner = t.firstElementChild;
+      if (!inner) return t.offsetHeight + 12;
+      return inner.offsetHeight * Math.min(1, 720 / (inner.offsetWidth || 1000)) + 12;
+    });
+    document.body.removeChild(probe);
+    const pages = [];
+    let cur = null, used = 0;
+    trucks.forEach((t, k) => {
+      if (!cur || used + heights[k] > PDF_PAGE_H) { cur = document.createElement("div"); pages.push(cur); used = 0; }
+      cur.appendChild(t);
+      used += heights[k];
+    });
+    return pages;
+  };
+
+  // Prints the given nodes (one print section each) with `title` as the document title,
+  // which browsers use as the default PDF file name. onDone runs once printing has finished.
+  const pdfPrint = (nodes, title, onDone) => {
     const root = document.createElement("div");
     root.id = "pdf-print-root";
     root.style.cssText = "position:fixed;left:-12000px;top:0;width:8in;display:block;background:#fff;color:#000;padding:0;box-sizing:border-box;";
-    const addSection = (source, emptyText) => {
+    nodes.forEach(n => {
       const section = document.createElement("section");
       section.className = "pdf-print-section";
-      if (source) {
-        const clone = source.cloneNode(true);
-        clone.style.display = "block";
-        clone.removeAttribute("id");
-        section.appendChild(clone);
-      } else {
-        const note = document.createElement("p");
-        note.className = "pdf-empty";
-        note.textContent = emptyText;
-        section.appendChild(note);
-      }
+      section.appendChild(n);
       root.appendChild(section);
-    };
-    if (chosen[0]) addSection($("res").style.display !== "none" && $("lists").innerHTML.trim() ? $("lists") : null, "Truck packing list has not been generated yet.");
-    if (chosen[1]) addSection($("qres").style.display !== "none" && $("qsum").innerHTML.trim() ? $("qsum") : null, "Material summary has not been generated yet.");
-    if (chosen[2]) addSection($("dres").style.display !== "none" && $("dsum").innerHTML.trim() ? $("dsum") : null, "Door summary has not been generated yet.");
-    if (chosen[3]) addSection(cutHTML(S.p, S.rows, currentLogo()), "Cutting list has not been generated yet.");
-    if (chosen[4]) addSection($("res").style.display !== "none" && $("plan").innerHTML.trim() ? $("plan") : null, "Truck plan has not been generated yet.");
+    });
     document.body.appendChild(root);
     // Keep the truck drawing readable while fitting the printable page width.
     root.querySelectorAll(".truck").forEach(t => {
@@ -3796,17 +3843,82 @@ function cutPage(p, rows, logo, slabPage, thick) {
       t.style.setProperty("--pdf-truck-zoom", String(Math.min(1, 720 / w)));
     });
     const oldTitle = document.title;
-    document.title = fileBase() + " PDF";
+    document.title = title;
     document.body.classList.add("pdf-export");
+    let finished = false;
     const cleanup = () => {
+      if (finished) return;
+      finished = true;
       document.body.classList.remove("pdf-export");
       if (root.parentNode) root.parentNode.removeChild(root);
       document.title = oldTitle;
       window.onafterprint = null;
+      if (onDone) onDone();
     };
     window.onafterprint = cleanup;
     window.print();
     setTimeout(cleanup, 1800);
+  };
+
+  // Single-page mode: walks through the pages one at a time. The first page starts straight away;
+  // after each one the panel offers the next page (Save / Skip / Stop).
+  const runPdfSequence = (units, skipped) => {
+    let i = 0;
+    const total = units.length;
+    const fileName = u => fileBase() + " - " + u.label;
+    const finish = () => { pdfSeq.hidden = true; };
+    const show = () => {
+      $("pdf-seq-count").textContent = "Page " + (i + 1) + " of " + total;
+      $("pdf-seq-name").textContent = fileName(units[i]) + ".pdf";
+      $("pdf-seq-fill").style.width = Math.round(i / total * 100) + "%";
+      $("pdf-seq-note").textContent = skipped.length ? "Not generated yet, so not included: " + skipped.join(", ") + "." : "";
+      $("pdf-seq-next").textContent = "Save page " + (i + 1);
+      $("pdf-seq-skip").style.display = i < total - 1 ? "" : "none";
+      pdfSeq.hidden = false;
+    };
+    const advance = () => { i++; if (i >= total) finish(); else show(); };
+    const saveCurrent = () => {
+      pdfSeq.hidden = true;
+      pdfPrint([units[i].node.cloneNode(true)], fileName(units[i]), advance);
+    };
+    $("pdf-seq-next").onclick = saveCurrent;
+    $("pdf-seq-skip").onclick = advance;
+    $("pdf-seq-stop").onclick = finish;
+    show();
+    saveCurrent();
+  };
+
+  $("pdf-confirm").onclick = () => {
+    const chosen = pdfChecks.map(c => c.checked);
+    if (!chosen.some(Boolean)) { alert("Select at least one section to include."); return; }
+    closePdfDialog();
+
+    if ($("pdf-mode-single").checked) {
+      const units = [], skipped = [];
+      PDF_SECTIONS.forEach((sec, k) => {
+        if (!chosen[k]) return;
+        const node = pdfClone(sec.get());
+        if (!node) { skipped.push(sec.name); return; }
+        const pages = pdfPages(node);
+        pages.forEach((el, n) => units.push({ node: el, label: sec.name + (pages.length > 1 ? " - Page " + (n + 1) : "") }));
+      });
+      if (!units.length) { alert("Nothing has been generated yet for the selected sections."); return; }
+      runPdfSequence(units, skipped);
+      return;
+    }
+
+    // One multi-page PDF
+    const nodes = [];
+    PDF_SECTIONS.forEach((sec, k) => {
+      if (!chosen[k]) return;
+      const node = pdfClone(sec.get());
+      if (node) { nodes.push(node); return; }
+      const note = document.createElement("p");
+      note.className = "pdf-empty";
+      note.textContent = sec.empty;
+      nodes.push(note);
+    });
+    pdfPrint(nodes, fileBase() + " PDF");
   };
 // ============================================================================
 // ADMIN TOOLS - password protected editor for the calculation settings (CFG)
