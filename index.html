@@ -44,6 +44,11 @@
       <label><input type="checkbox" id="pdf-inc-cutting"> <span><strong>Cutting List</strong><small>Panel cutting list pages</small></span></label>
       <label><input type="checkbox" id="pdf-inc-truck-plan"> <span><strong>Truck Plan</strong><small>Truck loading layout</small></span></label>
     </div>
+    <div class="pdf-checks pdf-mode" role="radiogroup" aria-label="PDF format">
+      <div class="pdf-mode-title">PDF format</div>
+      <label><input type="radio" name="pdf-mode" id="pdf-mode-multi" value="multi" checked> <span><strong>One multi-page PDF</strong><small>Every selected page together in a single file</small></span></label>
+      <label><input type="radio" name="pdf-mode" id="pdf-mode-single" value="single"> <span><strong>Separate single-page PDFs</strong><small>One file per page, named “date project - section - Page n”. Your browser’s Save dialog opens once per page.</small></span></label>
+    </div>
     <div class="pdf-dialog-actions">
       <button type="button" class="pdf-select-all" id="pdf-select-all">Select all</button>
       <span></span>
@@ -51,6 +56,18 @@
       <button type="button" class="pdf-confirm" id="pdf-confirm">Continue to PDF</button>
     </div>
   </section>
+</div>
+<div id="pdf-seq" class="pdf-seq np" role="status" aria-live="polite" hidden>
+  <div class="pdf-seq-top"><strong>Saving single-page PDFs</strong><span id="pdf-seq-count"></span></div>
+  <div class="pdf-seq-bar"><i id="pdf-seq-fill"></i></div>
+  <p class="pdf-seq-name" id="pdf-seq-name"></p>
+  <p class="pdf-seq-note" id="pdf-seq-note"></p>
+  <div class="pdf-seq-actions">
+    <button type="button" id="pdf-seq-stop">Stop</button>
+    <span></span>
+    <button type="button" id="pdf-seq-skip">Skip page</button>
+    <button type="button" class="pdf-confirm" id="pdf-seq-next">Save page</button>
+  </div>
 </div>
 <div id="admDlg" class="adm-back np" hidden></div>
 <main>
