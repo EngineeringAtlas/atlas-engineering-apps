@@ -18,7 +18,7 @@ All three share one **Project details** card.
 
 1. Pick a workspace in the header.
 2. Fill in the tables. You can paste cells straight from Excel; click a column title or row number to select it.
-3. Click **CREATE TRUCK PACKING**, **CREATE Material Summary** or **CREATE DOOR SUMMARY**.
+3. Click **CREATE TRUCK PACKING**, **CREATE MATERIAL SUMMARY** or **CREATE DOOR SUMMARY**.
 4. Print or save as PDF (**Print / Save PDF**, or **Save PDF** in the header to pick sections). Pages are US Letter.
 
 ## Saving your work
