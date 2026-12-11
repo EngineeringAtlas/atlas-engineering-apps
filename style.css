@@ -1411,6 +1411,26 @@ main .card > h3 > span[style*="display:flex"] { margin-left: auto; }
 .pdf-dialog-actions span { flex:1; }
 .pdf-dialog-actions button { min-height:38px; }
 .pdf-select-all { border:0!important; background:transparent!important; color:var(--accent)!important; padding-left:0!important; }
+.pdf-dialog-card { max-height:calc(100vh - 36px); overflow:auto; }
+.pdf-checks label:has(input:checked) { border-color:var(--accent); }
+.pdf-dialog .pdf-checks label { flex-direction:row; align-items:flex-start; padding:11px 13px; }
+.pdf-dialog .pdf-checks { gap:8px; }
+.pdf-dialog .pdf-mode-title { margin-bottom:2px; }
+.pdf-mode { margin-top:16px; padding-top:16px; border-top:1px solid var(--border); }
+.pdf-mode-title { font-size:12px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); }
+.pdf-seq { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); z-index:3100; width:min(520px,calc(100% - 24px)); padding:16px 18px; border:1px solid var(--border); border-top:3px solid var(--accent); border-radius:16px; background:var(--card-bg); color:var(--text); box-shadow:0 18px 60px rgba(0,0,0,.35); }
+.pdf-seq[hidden] { display:none; }
+.pdf-seq-top { display:flex; align-items:baseline; justify-content:space-between; gap:12px; font-size:14px; }
+.pdf-seq-top span { color:var(--muted); font-size:12px; font-weight:700; }
+.pdf-seq-bar { height:6px; margin:10px 0 12px; border-radius:99px; background:var(--th-bg); overflow:hidden; }
+.pdf-seq-bar i { display:block; height:100%; width:0; background:var(--accent); border-radius:99px; transition:width .25s ease; }
+.pdf-seq-name { margin:0 0 4px; font-weight:700; font-size:13px; word-break:break-word; }
+.pdf-seq-note { margin:0 0 4px; color:var(--muted); font-size:12px; }
+.pdf-seq-note:empty { display:none; }
+.pdf-seq-actions { display:flex; align-items:center; gap:8px; margin-top:12px; }
+.pdf-seq-actions span { flex:1; }
+.pdf-seq-actions button { min-height:38px; }
+@media (max-width:520px) { .pdf-seq-actions { flex-wrap:wrap; } .pdf-seq-actions span { display:none; } .pdf-seq-actions button { flex:1; } }
 .pdf-confirm, .head-actions #pdfw { background:var(--accent)!important; color:var(--accent-text)!important; border-color:transparent!important; font-weight:750; }
 @media(max-width:760px) {
   .pdf-dialog { align-items:flex-end; padding:10px 10px calc(12px + env(safe-area-inset-bottom)); }
