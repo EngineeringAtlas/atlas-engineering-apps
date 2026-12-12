@@ -2120,31 +2120,44 @@ function cutPage(p, rows, logo, slabPage, thick) {
   const inner = slabPage ? "PAPER KRAFT" : hasSkin ? skin(p.inSkin === "A" ? "Alu. Kraft x " : p.inSkin + "mm x ") : "";
   const outer = slabPage ? "PAPER KRAFT" : hasSkin ? skin(p.outSkin + "mm x ") : "";
   const thText = Object.keys(ths).map(Number).sort((a, b) => a - b).map(x => x + "mm").join(" & "); let tr = ""; let tq = 0; let tlm = 0;
-  for (let i = 0; i < n; i++) {
-    const r = lens[i];
-    if (r) {
-      const q = r.q; const len = r.len; const lm = q * len / 1000; tq += q; tlm += lm; tr += `<div>${q}</div><div>${len}</div><div>${f2(lm)}</div>`;
-    } else {
-      tr += "<div></div><div></div><div></div>";
+  lens.forEach(r => { tq += r.q; tlm += r.q * r.len / 1000; });
+  const rowsHTML = list => list.map(r => `<div>${r.q}</div><div>${r.len}</div><div>${f2(r.q * r.len / 1000)}</div>`).join("");
+  // Long tables continue on further Letter pages: rows per page (page 1 holds the full header, later pages a short one).
+  const CAP = { firstOnly: 17, firstMore: 22, midMore: 28, last: 22 }; const chunks = [];
+  if (lens.length <= CAP.firstOnly) chunks.push(lens);
+  else {
+    let i = 0, first = true;
+    while (i < lens.length) {
+      const rem = lens.length - i;
+      if (rem <= (first ? CAP.firstOnly : CAP.last)) { chunks.push(lens.slice(i)); break; }
+      let take = first ? CAP.firstMore : CAP.midMore; if (rem - take < 6) take = Math.max(1, rem - 6); // never leave a lone row on the last page
+      chunks.push(lens.slice(i, i + take)); i += take; first = false;
     }
   }
-  return `<section class="pg">` +
-    (logo ? `<img class="logo" style="height:${LOGO_PX}px" src="${logo}">` : "") +
-    `<div class="plt">CUTTING LIST</div>` +
-    il("Customer:", p.customer, "Date:", formatCutDate(p.date), null, true) +
-    il("Project:", p.project, "", "", null, true) +
-    il("Location:", p.location, "", "", null, true) + gap +
-    `<div style="font-weight:700;color:#2FA77F;height:22px;line-height:22px;font-size:12px">Panel Specifications:</div>` +
-    il("Thickness:", thText, "Panel Type:", slabPage ? "APS" : p.ptype, "#CC0000") +
-    il("Width:", panelWidths(p).map(w => formatPanelWidthMM(String(w))).join(" & "), "Outer Skin:", outer) +
-    il("", "", "Inner Skin:", inner) + gap +
-    `<div class="t3 h"><div>QUANTITY</div><div>LENGTH (mm)</div><div>LINEAR METER (m)</div></div>` +
-    `<div class="t3">${tr}</div>` + gap +
-    il("", "", "Quantity:", tq + " pcs.", "#CC0000") +
-    il("", "", "Total Linear Length:", f2(tlm) + " lm", "#CC0000") +
-    `<div class="sig"><div><b>Prepared by:</b><span>${esc(getStaffName(p, "prep"))}</span><i>Draftsman</i></div>` +
-    `<div><b>Received by:</b><span>${esc(p.customer || "")}</span><i>Customer</i></div></div>` +
-    `</section>`;
+  const total = chunks.length, img = logo ? `<img class="logo" style="height:${LOGO_PX}px" src="${logo}">` : "";
+  const thead = `<div class="t3 h"><div>QUANTITY</div><div>LENGTH (mm)</div><div>LINEAR METER (m)</div></div>`;
+  const sig = `<div class="sig"><div><b>Prepared by:</b><span>${esc(getStaffName(p, "prep"))}</span><i>Draftsman</i></div>` +
+    `<div><b>Received by:</b><span>${esc(p.customer || "")}</span><i>Customer</i></div></div>`;
+  return chunks.map((list, idx) => {
+    const cont = idx > 0, last = idx === total - 1; let tr = rowsHTML(list);
+    if (total === 1) for (let k = list.length; k < n; k++) tr += "<div></div><div></div><div></div>";
+    let h = `<section class="pg">` + img + `<div class="plt">CUTTING LIST${cont ? " (CONTINUED)" : ""}</div>` +
+      il("Customer:", p.customer, "Date:", formatCutDate(p.date), null, true) + il("Project:", p.project, "", "", null, true);
+    if (!cont) {
+      h += il("Location:", p.location, "", "", null, true) + gap +
+        `<div style="font-weight:700;color:#2FA77F;height:22px;line-height:22px;font-size:12px">Panel Specifications:</div>` +
+        il("Thickness:", thText, "Panel Type:", slabPage ? "APS" : p.ptype, "#CC0000") +
+        il("Width:", panelWidths(p).map(w => formatPanelWidthMM(String(w))).join(" & "), "Outer Skin:", outer) +
+        il("", "", "Inner Skin:", inner) + gap;
+    } else {
+      h += gap + il("Thickness:", thText, "Panel Type:", slabPage ? "APS" : p.ptype, "#CC0000") + gap;
+    }
+    h += thead + `<div class="t3">${tr}</div>`;
+    if (total > 1) h += `<div style="text-align:right;font-size:11px;color:#555;margin-top:6px">Page ${idx + 1} of ${total}${last ? "" : " - continued on next page"}</div>`;
+    h += gap;
+    if (last) h += il("", "", "Quantity:", tq + " pcs.", "#CC0000") + il("", "", "Total Linear Length:", f2(tlm) + " lm", "#CC0000") + sig;
+    return h + `</section>`;
+  }).join("");
 }
 /* ===== APP: screens, save / open project, print / PDF ===== */
 // UI BINDINGS, STATE PERSISTENCE & EXPORT / PRINT CONTROLS
@@ -2544,7 +2557,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
     const undo = []; layoutTrucksForPrint(Array.from(document.querySelectorAll(".truck")), undo);
     const restore = () => { undo.splice(0).reverse().forEach(u => { u[0].style[u[1]] = u[2]; }); }; const old = document.title;
     document.title = fileBase() + ($("cut").style.display !== "none" ? " CUTTING LIST" : " TRUCK PLAN");
-    window.onafterprint = () => { document.title = old; restore(); }; window.print(); setTimeout(() => { document.title = old; restore(); }, 1500);
+    window.onafterprint = () => { document.title = old; restore(); }; window.print(); setTimeout(restore, 1500); setTimeout(() => { document.title = old; }, 120000); // keep the file-name title until printing really ends
   };
   $("go").onclick = () => {
     $("msg").innerHTML = ""; $("sum").innerHTML = ""; $("res").style.display = "none";
@@ -2773,7 +2786,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
     $("qpr").onclick = () => {
       let ps = document.getElementById("pgs"); if (!ps) { ps = document.createElement("style"); ps.id = "pgs"; document.head.appendChild(ps); }
       ps.textContent = "@page{size:letter portrait;margin:.25in}"; const old = document.title; document.title = fileBase() + " MATERIAL SUMMARY";
-      window.onafterprint = () => { document.title = old; }; window.print(); setTimeout(() => { document.title = old; }, 1500);
+      window.onafterprint = () => { document.title = old; }; window.print(); setTimeout(() => { document.title = old; }, 120000);
     };
     // Mode switch (Truck plan / Material Summary)
     const setMode = m => {
@@ -3049,9 +3062,9 @@ function cutPage(p, rows, logo, slabPage, thick) {
       ps.textContent = "@page{size:letter portrait;margin:.25in}"; const old = document.title; document.title = fileBase() + " DOOR SUMMARY";
       // shrink the page (only if needed) so the whole Door Summary fits on one Letter page
       const pg = $("dsum").querySelector(".pg");
-      const undo = () => { document.title = old; if (pg) { pg.style.zoom = ""; pg.style.pageBreakAfter = ""; } };
+      const fixPg = () => { if (pg) { pg.style.zoom = ""; pg.style.pageBreakAfter = ""; } }; const undo = () => { document.title = old; fixPg(); };
       if (pg) { const z = Math.min(1.05, 985 / pg.offsetHeight, 760 / pg.offsetWidth); pg.style.zoom = String(z); pg.style.pageBreakAfter = "auto"; }
-      window.onafterprint = undo; window.print(); setTimeout(undo, 1500);
+      window.onafterprint = undo; window.print(); setTimeout(fixPg, 1500); setTimeout(() => { document.title = old; }, 120000);
     };
     $("svd").onclick = () => {
       const info = {}; INFO_KEYS.forEach(k => { info[k] = S.p[k]; });
@@ -3113,9 +3126,11 @@ function cutPage(p, rows, logo, slabPage, thick) {
     const oldTitle = document.title; document.title = title; document.body.classList.add("pdf-export"); let finished = false;
     const cleanup = () => {
       if (finished) return; finished = true; document.body.classList.remove("pdf-export"); if (root.parentNode) root.parentNode.removeChild(root);
-      document.title = oldTitle; window.onafterprint = null; if (onDone) onDone();
+      if (onDone) onDone();
     };
-    window.onafterprint = cleanup; window.print(); setTimeout(cleanup, 1800);
+    // the title (= suggested file name) is kept until printing really ends, then restored
+    const restoreTitle = () => { document.title = oldTitle; };
+    window.onafterprint = () => { restoreTitle(); cleanup(); }; window.print(); setTimeout(cleanup, 1800); setTimeout(restoreTitle, 120000);
   };
   // Single-page mode: walks through the pages one at a time. The first page starts straight away;
   // after each one the panel offers the next page (Save / Skip / Stop).
