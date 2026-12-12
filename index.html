@@ -2200,7 +2200,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
   const toRows = a => a.map(x => ({ q: x[0], l: x[1], t: x[2] }));
   let S = {
     p: {
-      truckType: "10 Wheeler", L: 9.3, W: 2.3, H: 2.3, T: "", stacking: "2", paired: "NO", vert: "", pw: 1.15, customer: "", project: "",
+      truckType: "10 Wheeler", L: 9.3, W: 2.3, H: 2.3, T: "100", stacking: "2", paired: "NO", vert: "", pw: 1.15, customer: "", project: "",
       location: "", ptype: "", prep: "", chk: "", prepCustom: "", chkCustom: "", po: "", inSkin: "0.4", outSkin: "0.4"
     },
     rows: [{ q: "", l: "", t: "" }], logo: ""
@@ -2223,7 +2223,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
     const d = new Date(); S.p.date = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
   Object.keys(PH).forEach(k => { if (S.p[k] === PH[k]) S.p[k] = ""; }); if (!S.p.truckType) S.p.truckType = "10 Wheeler";
-  if (Number(S.p.T) === 100) S.p.T = ""; if (!S.p.stacking) S.p.stacking = "2"; if (!S.p.paired) S.p.paired = "NO";
+  if (Number(S.p.T) === 100) S.p.T = "100"; if (!S.p.stacking) S.p.stacking = "2"; if (!S.p.paired) S.p.paired = "NO";
   if (S.p.prep === "E.C.") S.p.prep = ""; if (S.p.chk === "A.K.M.") S.p.chk = "";
   if (S.p.prep && S.p.prep !== "Custom" && !["E.C.", "A.K.M.", "B.N.D.B."].includes(S.p.prep)) { S.p.prepCustom = S.p.prep; S.p.prep = "Custom"; }
   if (S.p.chk && S.p.chk !== "Custom" && !["E.C.", "A.K.M.", "B.N.D.B."].includes(S.p.chk)) { S.p.chkCustom = S.p.chk; S.p.chk = "Custom"; }
