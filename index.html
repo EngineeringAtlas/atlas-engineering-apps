@@ -685,6 +685,9 @@ main .card > h3 > button, main .card > h3 > span[style*="display:flex"] { margin
     border:0!important; box-shadow:none!important; break-after:page; page-break-after:always;
   }
   #pdf-print-root .pg:last-child { break-after:auto; page-break-after:auto; }
+  /* Combine Panels summary sheets: same compact geometry as the standalone Combine Panels print, so the
+     thickness sheets follow each other instead of being forced onto separate full pages. */
+  #pdf-print-root .pg.cp-pg { min-height:0!important; zoom:1!important; margin:0 auto!important; break-after:auto!important; page-break-after:auto!important; }
   /* Truck plan: same geometry as the standalone Truck Plan print (two trucks per portrait page; --pz / --ph are set by layoutTrucksForPrint) */
   #pdf-print-root .truck {
     display:flex!important; align-items:center!important; justify-content:center!important; width:auto!important; max-width:none!important;
@@ -897,7 +900,7 @@ body.cm #fi label:has([data-k="po"]) {
     <div class="pdf-checks pdf-mode" role="radiogroup" aria-label="PDF format">
       <div class="pdf-mode-title">PDF format</div>
       <label><input type="radio" name="pdf-mode" id="pdf-mode-multi" value="multi" checked> <span><strong>One multi-page PDF</strong><small>Every selected page together in a single file</small></span></label>
-      <label><input type="radio" name="pdf-mode" id="pdf-mode-single" value="single"> <span><strong>Separate single-page PDFs</strong><small>One file per page, Your browser’s Save dialog opens once per page.</small></span></label>
+      <label><input type="radio" name="pdf-mode" id="pdf-mode-single" value="single"> <span><strong>Separate PDFs per section</strong><small>One file per section (Truck Plan, Material Summary, Door Summary, Combine Panels). Your browser's Save dialog opens once per section.</small></span></label>
     </div>
     <div class="pdf-dialog-actions">
       <button type="button" class="pdf-select-all" id="pdf-select-all">Select all</button>
@@ -908,14 +911,14 @@ body.cm #fi label:has([data-k="po"]) {
   </section>
 </div>
 <div id="pdf-seq" class="pdf-seq np" role="status" aria-live="polite" hidden>
-  <div class="pdf-seq-top"><strong>Saving single-page PDFs</strong><span id="pdf-seq-count"></span></div>
+  <div class="pdf-seq-top"><strong>Saving separate PDFs</strong><span id="pdf-seq-count"></span></div>
   <div class="pdf-seq-bar"><i id="pdf-seq-fill"></i></div>
   <p class="pdf-seq-name" id="pdf-seq-name"></p>
   <p class="pdf-seq-note" id="pdf-seq-note"></p>
   <div class="pdf-seq-actions">
     <button type="button" id="pdf-seq-stop">Stop</button>
     <span></span>
-    <button type="button" id="pdf-seq-skip">Skip page</button>
+    <button type="button" id="pdf-seq-skip">Skip section</button>
     <button type="button" class="pdf-confirm" id="pdf-seq-next">Save page</button>
   </div>
 </div>
@@ -1046,9 +1049,9 @@ body.cm #fi label:has([data-k="po"]) {
     <div class="card np">
       <h3>Combine Panels settings</h3>
       <div class="g">
-        <label>Panel thickness (mm)<select id="cth"><option value="50">50</option><option value="75" selected>75</option><option value="100">100</option><option value="150">150</option></select></label>
-        <label>Panel width<select id="cpw"><option value="1" selected>1.00 m (SLAB)</option><option value="1.15">1.15 m (CEILING)</option></select></label>
-        <div class="pt">Specification<span id="cspec" style="color:var(--text);font-weight:700">SLAB 75 mm THICKNESS</span></div>
+        <label>Panel thickness (mm)<select id="cth"><option value="25">25</option><option value="50">50</option><option value="75" selected>75</option><option value="100">100</option><option value="150">150</option></select></label>
+        <div class="pt">Specification<span id="cspec" style="color:var(--text);font-weight:700">APU 75 mm THICKNESS</span></div>
+        <div class="pt" style="grid-column:1/-1">Panel type<div class="cb"><label class="ck"><input type="checkbox" data-cpt="AWP" value="AWP">AWP</label><label class="ck"><input type="checkbox" data-cpt="ACP" value="ACP">ACP</label><label class="ck"><input type="checkbox" data-cpt="ARP" value="ARP">ARP</label><label class="ck"><input type="checkbox" data-cpt="APU" value="APU" checked>APU</label></div></div>
       </div>
     </div>
     <div class="card np">
@@ -1141,7 +1144,7 @@ const CFG = (() => {
     { m: "t", g: "Packing rules", k: "t.sixEmpty", n: "Last 6-wheeler empty gap threshold", u: "m", v: 3.1, min: 0, d: "Empty space needed on each side before the last truck is reduced to a 6 Wheeler", a: v => { LAST_TRUCK_6WHEELER_EMPTY_THRESHOLD = v; } },
     { m: "t", g: "Packing rules", k: "t.slabTol", n: "Slab balance tolerance", u: "m", v: 0.5, min: 0, d: "Allowed left/right length imbalance when balancing slab stacks", a: v => { SLAB_BALANCE_TOLERANCE_M = v; } },
     { m: "t", g: "Packing rules", k: "t.lastTol", n: "Last truck balance tolerance", u: "m", v: 0.5, min: 0, d: "Allowed left/right length imbalance when balancing the last truck", a: v => { LAST_TRUCK_BALANCE_TOLERANCE_M = v; } },
-    { m: "t", g: "Appearance", k: "t.slabLight", n: "Slab colour lightening", u: "ratio 0-1", v: 0.5, min: 0, max: 1, d: "How much lighter slab (APS) stacks are drawn than normal panels", a: v => { SLAB_LIGHTEN_RATIO = v; } }
+    { m: "t", g: "Appearance", k: "t.slabLight", n: "Slab colour lightening", u: "ratio 0-1", v: 0.5, min: 0, max: 1, d: "How much lighter slab (APU) stacks are drawn than normal panels", a: v => { SLAB_LIGHTEN_RATIO = v; } }
   ]);
   const Q = (k, n, u, v, d, g, min) => ({ m: "q", g, k, n, u, v, d, min: min ?? 0 });
   CFG.reg([
@@ -1227,7 +1230,7 @@ function sortPanels(panels) {
 }
 function parseThicknessMM(value) {
   if (value === null || value === undefined) return 0; if (String(value).trim() === "") return 0;
-  let n = getNumber(String(value).replace(/slab|aps/gi, "")); if (!isFinite(n) || n <= 0) return 0; if (n <= 1) n *= 1000;
+  let n = getNumber(String(value).replace(/slab|aps|apu/gi, "")); if (!isFinite(n) || n <= 0) return 0; if (n <= 1) n *= 1000;
   for (let i = 0; i < KNOWN_THICKNESSES_MM.length; i++) { if (Math.abs(n - KNOWN_THICKNESSES_MM[i]) <= 0.1) { return KNOWN_THICKNESSES_MM[i]; } }
   return 0;
 }
@@ -1241,10 +1244,10 @@ function getStackThickness(stack) {
   }
   return 0;
 }
-// Panel type checkbox is now APS (was SLAB). Truck plan / stack layout still show SLAB; "SLAB" or "APS" typed in a thickness cell both work.
-function ptTokens(v) { return String(v || "").toUpperCase().split(/[^A-Z]+/).filter(Boolean).map(x => (x === "SLAB" ? "APS" : x)); }
+// Panel type checkbox is now APU (was SLAB, then APS - both still recognised). Truck plan / stack layout still show SLAB; "SLAB", "APS" or "APU" typed in a thickness cell all work.
+function ptTokens(v) { return String(v || "").toUpperCase().split(/[^A-Z]+/).filter(Boolean).map(x => (x === "SLAB" || x === "APS" ? "APU" : x)); }
 const SLAB_TAG = " (SLAB)"; // truck plan / stack layout keep the word SLAB
-function parseSlabFlag(value) { if (value === null || value === undefined) return false; return /slab|aps/i.test(String(value)); }
+function parseSlabFlag(value) { if (value === null || value === undefined) return false; return /slab|aps|apu/i.test(String(value)); }
 function getStackSlabInfo(stack) {
   let slab = 0; let regular = 0;
   if (stack && stack.levels) {
@@ -2052,14 +2055,14 @@ function autoVertical(p) {
 }
 function panelWidths(p) {
   const on = ptTokens(p.ptype); const w = []; if (on.includes("AWP") || on.includes("ACP")) w.push(1.15);
-  if (on.includes("ARP") || on.includes("APS")) w.push(1.0); return w.length ? w : [1.15];
+  if (on.includes("ARP") || on.includes("APU")) w.push(1.0); return w.length ? w : [1.15];
 }
 function skinWidths(p) {
   const on = ptTokens(p.ptype); const w = []; if (on.includes("AWP") || on.includes("ACP")) w.push(1.15); if (on.includes("ARP")) w.push(1.0);
-  return w.length ? w : (on.includes("APS") ? [] : [1.15]);
+  return w.length ? w : (on.includes("APU") ? [] : [1.15]);
 }
 function skinsApply(p) {
-  const on = ptTokens(p.ptype); return !(on.includes("APS") && !on.includes("AWP") && !on.includes("ACP") && !on.includes("ARP"));
+  const on = ptTokens(p.ptype); return !(on.includes("APU") && !on.includes("AWP") && !on.includes("ACP") && !on.includes("ARP"));
 }
 function skinWidth(pw) { pw = Number(pw); return pw === 1.15 ? 1219 : pw === 1 ? 1070 : pw * 1000; }
 function runPacking(p, rows) {
@@ -2217,9 +2220,9 @@ function cutHTML(p, rows, logo) {
   if (!pages.length) pages.push({ slab: false, t: 0 }); return pages.map(x => cutPage(p, rows, logo, x.slab, x.t)).join("");
 }
 function cutPage(p, rows, logo, slabPage, thick) {
-  // Page 1 lists only the non-APS panel types (AWP / ACP / ARP); the APS page is APS only.
+  // Page 1 lists only the non-APU panel types (AWP / ACP / ARP); the APU page is APU only.
   p = Object.assign({}, p, {
-    ptype: slabPage ? "APS" : ptTokens(p.ptype).filter(x => x !== "APS").join(" & ")
+    ptype: slabPage ? "APU" : ptTokens(p.ptype).filter(x => x !== "APU").join(" & ")
   });
   const map = {}; const ths = {};
   (rows || []).forEach(r => {
@@ -2262,11 +2265,11 @@ function cutPage(p, rows, logo, slabPage, thick) {
     if (!cont) {
       h += il("Location:", p.location, "", "", null, true) + gap +
         `<div style="font-weight:700;color:#2FA77F;height:22px;line-height:22px;font-size:12px">Panel Specifications:</div>` +
-        il("Thickness:", thText, "Panel Type:", slabPage ? "APS" : p.ptype, "#CC0000") +
+        il("Thickness:", thText, "Panel Type:", slabPage ? "APU" : p.ptype, "#CC0000") +
         il("Width:", panelWidths(p).map(w => formatPanelWidthMM(String(w))).join(" & "), "Outer Skin:", outer) +
         il("", "", "Inner Skin:", inner) + gap;
     } else {
-      h += gap + il("Thickness:", thText, "Panel Type:", slabPage ? "APS" : p.ptype, "#CC0000") + gap;
+      h += gap + il("Thickness:", thText, "Panel Type:", slabPage ? "APU" : p.ptype, "#CC0000") + gap;
     }
     h += thead + `<div class="t3">${tr}</div>`;
     if (total > 1) h += `<div style="text-align:right;font-size:11px;color:#555;margin-top:6px">Page ${idx + 1} of ${total}${last ? "" : " - continued on next page"}</div>`;
@@ -2311,7 +2314,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
   const SAMPLE = [[80, 3000, "100"], [60, 3000, "75"]];
   const textMM = line => {
     const m = line.match(/×[^×=]*×\s*([\d.]+)\s*MM/i) || line.match(/([\d.]+)\s*MM/i);
-    return m ? String(Number(m[1])) + (/slab|aps/i.test(line) ? " SLAB" : "") : "";
+    return m ? String(Number(m[1])) + (/slab|aps|apu/i.test(line) ? " SLAB" : "") : "";
   };
   const toRows = a => a.map(x => ({ q: x[0], l: x[1], t: x[2] }));
   let S = {
@@ -2344,7 +2347,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
   if (S.p.prep === "E.C.") S.p.prep = ""; if (S.p.chk === "A.K.M.") S.p.chk = "";
   if (S.p.prep && S.p.prep !== "Custom" && !["E.C.", "A.K.M.", "B.N.D.B."].includes(S.p.prep)) { S.p.prepCustom = S.p.prep; S.p.prep = "Custom"; }
   if (S.p.chk && S.p.chk !== "Custom" && !["E.C.", "A.K.M.", "B.N.D.B."].includes(S.p.chk)) { S.p.chkCustom = S.p.chk; S.p.chk = "Custom"; }
-  const PTYPES = ["AWP", "ACP", "ARP", "APS"];
+  const PTYPES = ["AWP", "ACP", "ARP", "APU"];
   const ptHTML = () => {
     const on = ptTokens(S.p.ptype);
     return `<div class="pt" style="grid-column:1/-1">Panel type<div class="cb">${PTYPES.map(t => `<label class="ck"><input type="checkbox" data-pt="${t}"${on.includes(t) ? " checked" : ""}>${t}</label>`).join("")}<span id="pwv" style="color:var(--muted);font-size:12px;margin-left:8px">Panel width: ${panelWidths(S.p).map(w => Math.round(w * 1000) + "mm").join(" & ")}</span></div></div>`;
@@ -3195,22 +3198,27 @@ function cutPage(p, rows, logo, slabPage, thick) {
     $("ldd").onchange = openProject; hookDoor = live; fix(); render(); return { fix, render, live };
   })();
   // COMBINE PANELS - combine panel lengths into combined lengths for production.
-  // Input rows are grouped by thickness, then partitioned into combined panels within the limits
-  // for the panel type: slabs are packed as full as possible under the thickness maximum (150mm: 11.85m,
-  // 100mm: 8m, 75/50mm: 6m); ceiling panels must be 2.5-13m and are steered into the preferred 4-7m range.
+  // Rows combine like types only: AWP/ACP together, ARP (25/50mm), and APU/slab (rows marked SLAB/APU in
+  // Thickness, or APU selected). APU rows are packed as full as possible under the thickness maximum
+  // (150mm: 11.85m, 100mm: 8m, 75/50mm: 6m); AWP/ACP and ARP rows combine one length at a time, must be
+  // 2.5-13m, and target the preferred 4-7m range (see ceilingBins).
   // QUANTITY/SET is how many combined panels have that pattern, NO OF PCS (PER SET) is the pieces of each
   // length in one combined panel, and LINEAR METER is qty x length / 1000. Every input piece is used once.
   const Cp = (() => {
     const K = ["q", "l", "t"];
     const blank = () => ({ q: "", l: "", t: "" });
-    const fresh = () => ({ th: "75", pw: "1", rows: [blank()] });
+    const fresh = () => ({ th: "75", types: ["APU"], rows: [blank()] });
     const filled = r => K.some(k => String(r[k] ?? "").trim() !== "");
-    const THICKNESSES = ["50", "75", "100", "150"];
+    const THICKNESSES = ["25", "50", "75", "100", "150"];
     function fix() {
       const c = S.c || {};
+      let types = Array.isArray(c.types)
+        ? c.types.map(t => { const u = String(t).toUpperCase(); return u === "APS" || u === "SLAB" ? "APU" : u; }).filter(t => ["AWP", "ACP", "ARP", "APU"].includes(t))
+        : (String(c.pw) === "1.15" ? ["AWP", "ACP"] : ["APU"]);
+      types = types.includes("ARP") ? ["ARP"] : ["AWP", "ACP", "ARP", "APU"].filter(t => types.includes(t));
       S.c = {
         th: THICKNESSES.includes(String(c.th)) ? String(c.th) : "75",
-        pw: ["1", "1.15"].includes(String(c.pw)) ? String(c.pw) : "1",
+        types,
         rows: Array.isArray(c.rows) && c.rows.length ? c.rows.map(r => ({ q: String(r.q ?? ""), l: String(r.l ?? ""), t: String(r.t ?? "") })) : [blank()]
       };
     }
@@ -3224,12 +3232,15 @@ function cutPage(p, rows, logo, slabPage, thick) {
     const fmtMm = fmtQty;
     const fmtM = mm => (Number(mm) / 1000).toFixed(3) + "m";
     const fmtWidthM = pw => Number(pw).toFixed(3) + "m";
-    const specTitle = (th, pw) => {
+    const specTitle = (th, cat) => {
       const t = fmtMm(th);
-      if (Number(pw) === 1) return "SLAB " + t + " mm THICKNESS";
-      if (Number(pw) === 1.15) return "CEILING " + t + " mm THICKNESS";
-      return "";
+      if (cat === "APU") return "APU " + t + " mm THICKNESS";
+      if (cat === "ARP") return "ARP " + t + " mm THICKNESS";
+      const types = S.c.types || [];
+      const lbl = types.includes("AWP") && types.includes("ACP") ? "AWP & ACP" : types.includes("ACP") ? "ACP" : types.includes("AWP") ? "AWP" : "AWP / ACP";
+      return lbl + " " + t + " mm THICKNESS";
     };
+    const catWidthM = cat => cat === "W" ? 1.15 : 1.0;
     function lenMm(v) {
       const s = String(v ?? "").trim().toLowerCase().replace(/,/g, "");
       const n = parseFloat(s);
@@ -3237,10 +3248,11 @@ function cutPage(p, rows, logo, slabPage, thick) {
       if (/m$/.test(s) && !/mm$/.test(s)) return Math.round(n * 1000);
       return Math.round(n);
     }
-    // Combined-panel limits from the panel width (slab = 1.00 m, ceiling = 1.15 m) and thickness.
+    // Combined-panel limits by type category: APU (slab, 1.00 m) is packed under the thickness maximum;
+    // AWP/ACP (1.15 m) and ARP (1.00 m) combine per length within 2.5-13m, preferring 4-7m.
     const SLAB_MAX_MM = { 150: 11850, 100: 8000, 75: 6000, 50: 6000 };
-    function combineLimits(th) {
-      if (Number(S.c.pw) === 1) return { slab: true, maxMm: SLAB_MAX_MM[th] || 6000, minMm: 0, prefLow: 0, prefHigh: 0 };
+    function combineLimits(th, cat) {
+      if (cat === "APU") return { slab: true, maxMm: SLAB_MAX_MM[th] || 6000, minMm: 0, prefLow: 0, prefHigh: 0 };
       return { slab: false, maxMm: 13000, minMm: 2500, prefLow: 4000, prefHigh: 7000 };
     }
     function binKind(sum, lim) {
@@ -3385,19 +3397,44 @@ function cutPage(p, rows, logo, slabPage, thick) {
       }
       return bins;
     }
+    // Ceiling combining is per length (pieces of one length only): pcs per set targets the middle of the
+    // preferred 4-7m range (e.g. 9 x 600mm = 5.4m, 3 x 1800mm = 5.4m). Leftover pieces form the last panel,
+    // unless there are only a few of them and their panel would be under 4m, in which case they are added
+    // to one full panel (e.g. 2 leftover x 1800mm -> one panel of 5 x 1800mm = 9m).
+    function ceilingBins(len, qty) {
+      let b = Math.max(1, Math.round(5500 / len));
+      if (b * len < 2500) b = Math.ceil(2500 / len);
+      if (b * len > 13000) b = Math.max(1, Math.floor(13000 / len));
+      const full = Math.floor(qty / b); const r = qty - full * b;
+      const merged = r > 0 && full > 0 && r * len < 4000 && r < 5 && (b + r) * len <= 13000;
+      const bins = [];
+      for (let i = 0; i < full; i++) bins.push([merged && i === 0 ? b + r : b]);
+      if (r > 0 && !merged) bins.push([r]);
+      if (!bins.length) bins.push([qty]);
+      return bins;
+    }
     function calc() {
       const valid = []; let invalid = 0;
       S.c.rows.forEach(r => {
         if (!filled(r)) return;
         const q = num(r.q); const l = lenMm(r.l);
         if (!(q > 0) || !(l > 0)) { invalid++; return; }
-        const th = parseThicknessMM(r.t) || num(S.c.th) || 0;
-        valid.push({ q, l, th });
+        const types = S.c.types || [];
+        const explicitTh = parseThicknessMM(r.t);
+        let th = explicitTh || num(S.c.th) || 0;
+        let cat;
+        if (parseSlabFlag(r.t)) cat = "APU";
+        else if (types.includes("ARP") && (!explicitTh || explicitTh === 25 || explicitTh === 50)) { cat = "ARP"; if (!explicitTh && th !== 25 && th !== 50) th = 25; }
+        else if (types.includes("AWP") || types.includes("ACP")) cat = "W";
+        else if (types.includes("ARP")) cat = "W";
+        else if (types.includes("APU")) cat = "APU";
+        else cat = "W";
+        valid.push({ q, l, th, cat });
       });
       const byGroup = {};
       valid.forEach(r => {
-        const gk = String(r.th);
-        const g = byGroup[gk] || (byGroup[gk] = { th: r.th, byLen: {} });
+        const gk = r.cat === "APU" ? r.cat + "|" + r.th : r.cat + "|" + r.th + "|" + r.l;
+        const g = byGroup[gk] || (byGroup[gk] = { cat: r.cat, th: r.th, byLen: {} });
         g.byLen[r.l] = (g.byLen[r.l] || 0) + r.q;
       });
       const groups = [];
@@ -3406,8 +3443,8 @@ function cutPage(p, rows, logo, slabPage, thick) {
         const lens = Object.keys(g.byLen).map(Number).sort((a, b) => b - a);
         const counts = lens.map(l => Math.max(0, Math.round(g.byLen[l])));
         if (!counts.some(c => c > 0)) return;
-        const lim = combineLimits(g.th);
-        const bins = exactBins(lens, counts, lim) || greedyBins(lens, counts, lim);
+        const lim = combineLimits(g.th, g.cat);
+        const bins = lim.slab ? (exactBins(lens, counts, lim) || greedyBins(lens, counts, lim)) : ceilingBins(lens[0], counts[0]);
         const byPattern = {};
         bins.forEach(b => {
           const pk = b.join("|");
@@ -3419,7 +3456,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
           const comps = lens.map((len, i) => ({ len, perSet: p.counts[i], qty: p.counts[i] * p.qty, lm: p.counts[i] * p.qty * len / 1000 })).filter(c => c.perSet > 0);
           const piecesInBin = comps.reduce((s, c) => s + c.perSet, 0);
           groups.push({
-            th: g.th, comps, qtyPerSet: p.qty,
+            cat: g.cat, th: g.th, comps, qtyPerSet: p.qty,
             combineMm: comps.reduce((s, c) => s + c.len * c.perSet, 0),
             pcs: comps.reduce((s, c) => s + c.qty, 0),
             lm: comps.reduce((s, c) => s + c.lm, 0),
@@ -3427,17 +3464,22 @@ function cutPage(p, rows, logo, slabPage, thick) {
           });
         });
       });
-      groups.sort((a, b) => a.th - b.th || b.combineMm - a.combineMm);
-      // Production order: one row per combined length, quantities summed per thickness
+      const catOrder = { W: 0, ARP: 1, APU: 2 };
+      groups.sort((a, b) => (catOrder[a.cat] - catOrder[b.cat]) || a.th - b.th || b.combineMm - a.combineMm);
+      // Production order: one row per combined length, quantities summed per type + thickness
       const prodByTh = {};
       groups.forEach(g => {
-        const pm = prodByTh[g.th] || (prodByTh[g.th] = {});
+        const pk = g.cat + "|" + g.th;
+        const pm = prodByTh[pk] || (prodByTh[pk] = {});
         pm[g.combineMm] = (pm[g.combineMm] || 0) + g.qtyPerSet;
       });
-      const production = Object.keys(prodByTh).map(th => ({
-        th: Number(th),
-        rows: Object.keys(prodByTh[th]).map(l => ({ qty: prodByTh[th][l], len: Number(l) })).sort((a, b) => b.len - a.len)
-      })).sort((a, b) => a.th - b.th);
+      const production = Object.keys(prodByTh).map(pk => {
+        const [cat, th] = pk.split("|");
+        return {
+          cat, th: Number(th),
+          rows: Object.keys(prodByTh[pk]).map(l => ({ qty: prodByTh[pk][l], len: Number(l) })).sort((a, b) => b.len - a.len)
+        };
+      }).sort((a, b) => (catOrder[a.cat] - catOrder[b.cat]) || a.th - b.th);
       return {
         groups, production, invalid,
         totalPcs: groups.reduce((s, g) => s + g.pcs, 0),
@@ -3448,25 +3490,26 @@ function cutPage(p, rows, logo, slabPage, thick) {
     const il = (a, b, c, e, col, big) =>
       `<div class="il${big ? " big" : ""}"><b>${a}</b><span${a ? "" : ' style="border:0"'}>${esc(b ?? "")}</span><b class="r">${c}</b><span${!c ? ' style="border:0"' : col ? ` style="color:${col};font-weight:700"` : ""}>${esc(e ?? "")}</span></div>`;
     const cell = (t, st) => `<div style="height:auto;min-height:25px;line-height:1.35;padding:4px 6px;overflow:visible;${st || ""}">${t}</div>`;
-    const pageHead = (title, th) =>
+    const pageHead = (title, th, cat) =>
       (DEFAULT_LOGO ? `<img class="logo" style="height:${LOGO_PX}px" src="${DEFAULT_LOGO}">` : "") +
       `<div class="plt">${title}</div>` +
       il("Customer:", S.p.customer, "Date:", formatCutDate(S.p.date), null, true) +
       il("Project:", S.p.project, "", "", null, true) +
       il("Location:", S.p.location, "", "", null, true) +
-      `<div style="text-align:center;font-weight:700;font-size:13px;margin:8px 0 2px">${esc(specTitle(th, S.c.pw))}</div>` +
-      il("Thickness:", fmtMm(th) + "mm", "Panel width:", fmtWidthM(S.c.pw), null, true) +
+      `<div style="text-align:center;font-weight:700;font-size:13px;margin:8px 0 2px">${esc(specTitle(th, cat))}</div>` +
+      il("Thickness:", fmtMm(th) + "mm", "Panel width:", fmtWidthM(catWidthM(cat)), null, true) +
       `<div style="height:8px"></div>`;
     function sumHTML() {
-      const r = calc(); const pw = S.c.pw;
+      const r = calc();
       let note = "";
       if (r.invalid > 0) note += `<div class="dnote np">${r.invalid} panel row${r.invalid === 1 ? "" : "s"} ${r.invalid === 1 ? "has" : "have"} a missing or invalid Qty / Length and ${r.invalid === 1 ? "was" : "were"} left out.</div>`;
       if (!r.groups.length) return note + `<div class="dnote np">No panel rows found. Fill in Qty and Length (mm) for at least one panel.</div>`;
-      const ths = [...new Set(r.groups.map(g => g.th))].sort((a, b) => a - b);
+      const pageKeys = [...new Set(r.groups.map(g => g.cat + "|" + g.th))];
       const thStyle = "background:#ededed;font-weight:700;height:27px;border:1px solid #000000;padding:4px 6px;text-align:center;font-size:12px;color:#000000";
       const tdStyle = "border:1px solid #000000;padding:4px 6px;text-align:center;font-size:12px;color:#000000;background:#ffffff";
-      const pages = ths.map(th => {
-        const gs = r.groups.filter(g => g.th === th);
+      const pages = pageKeys.map(pk => {
+        const [cat, thStr] = pk.split("|"); const th = Number(thStr);
+        const gs = r.groups.filter(g => g.cat === cat && g.th === th);
         let h = `<table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;border-radius:0">` +
           `<colgroup><col style="width:130px"><col style="width:142px"><col style="width:100px"><col style="width:124px"><col style="width:102px"><col></colgroup>` +
           `<thead><tr>` + ["COMBINE LENGTH", "NO OF PCS (PER SET)", "QUANTITY/SET", "TOTAL PCS (NEED)", "LINEAR METER", "REMARKS"].map(t => `<th style="${thStyle}">${t}</th>`).join("") + `</tr></thead><tbody>`;
@@ -3490,7 +3533,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
           `<td style="${tdStyle}"><b>${tlm.toFixed(3)}</b></td>` +
           `<td style="${tdStyle}"></td></tr>`;
         h += `</tbody></table>`;
-        return `<section class="pg" style="min-height:0">` + pageHead("COMBINE PANELS SUMMARY", th) + h +
+        return `<section class="pg cp-pg" style="min-height:0">` + pageHead("COMBINE PANELS SUMMARY", th, cat) + h +
           il("", "", "Total PCS:", fmtQty(tp) + " pcs.", "#CC0000") +
           il("", "", "Total Linear Meter:", tlm.toFixed(3) + " lm", "#CC0000") +
           il("", "", "Total Cuts:", fmtQty(tc), "#CC0000") +
@@ -3505,7 +3548,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
       return r.production.map(pg => {
         const tq = pg.rows.reduce((s, x) => s + x.qty, 0);
         const tlm = pg.rows.reduce((s, x) => s + x.qty * x.len, 0) / 1000;
-        return `<section class="pg" style="min-height:0">` + pageHead("PRODUCTION ORDER", pg.th) +
+        return `<section class="pg" style="min-height:0">` + pageHead("PRODUCTION ORDER", pg.th, pg.cat) +
           `<div class="t3 h" style="${cols}"><div>QUANTITY</div><div>LENGTH (mm)</div></div>` +
           pg.rows.map(x => `<div class="t3" style="${cols}">${cell(fmtQty(x.qty))}${cell(fmtMm(x.len))}</div>`).join("") +
           il("", "", "Total PCS:", fmtQty(tq) + " pcs.", "#CC0000") +
@@ -3522,15 +3565,25 @@ function cutPage(p, rows, logo, slabPage, thick) {
       const el = $("ctot"); if (el) el.textContent = "Total PCS: " + fmtQty(q) + "   |   Total LM: " + (lm / 1000).toFixed(2);
     }
     function specText() {
-      const el = $("cspec"); if (el) el.textContent = specTitle(S.c.th, S.c.pw);
-      const hint = $("chint");
-      if (hint) {
-        const lim = combineLimits(num(S.c.th));
-        hint.textContent = "Rows of the same thickness are combined into panels " +
-          (lim.slab ? "up to " + fmtM(lim.maxMm) + " long." : "2.5m to 13m long (preferably 4m to 7m).");
+      const hasARP = (S.c.types || []).includes("ARP");
+      const cth = $("cth");
+      if (cth) {
+        Array.from(cth.options).forEach(o => { o.disabled = hasARP && o.value !== "25" && o.value !== "50"; });
+        if (hasARP && !["25", "50"].includes(S.c.th)) { S.c.th = "25"; cth.value = "25"; }
       }
+      const el = $("cspec");
+      if (el) {
+        const types = S.c.types || [];
+        el.textContent = (types.length ? types.join(" & ") : "AWP / ACP") + " " + fmtMm(S.c.th) + " mm THICKNESS";
+      }
+      const hint = $("chint");
+      if (hint) hint.textContent = "Like types are combined together (AWP/ACP, ARP, and APU/slab rows marked SLAB in Thickness).";
     }
-    function renderSettings() { if ($("cth")) $("cth").value = S.c.th; if ($("cpw")) $("cpw").value = S.c.pw; specText(); }
+    function renderSettings() {
+      if ($("cth")) $("cth").value = S.c.th;
+      document.querySelectorAll("[data-cpt]").forEach(cb => { cb.checked = (S.c.types || []).includes(cb.dataset.cpt); });
+      specText();
+    }
     function renderRows() {
       const d = S.c; if (!d.rows.length || filled(d.rows[d.rows.length - 1])) d.rows.push(blank());
       $("crows").innerHTML = d.rows.map((r, i) =>
@@ -3645,12 +3698,19 @@ function cutPage(p, rows, logo, slabPage, thick) {
     $("cadd").onclick = () => { S.c.rows.push(blank()); renderRows(); };
     $("cclr").onclick = () => { S.c.rows = [blank()]; renderRows(); live(); };
     $("csmp").onclick = () => {
-      S.c.th = "75"; S.c.pw = "1";
+      S.c.th = "75"; S.c.types = ["APU"];
       S.c.rows = [{ q: "10", l: "2900", t: "" }, { q: "10", l: "2700", t: "" }];
       renderSettings(); renderRows(); live();
     };
     $("cth").onchange = e => { S.c.th = e.target.value; specText(); live(); };
-    $("cpw").onchange = e => { S.c.pw = e.target.value; specText(); live(); };
+    document.querySelectorAll("[data-cpt]").forEach(cb => {
+      cb.onchange = () => {
+        if (cb.checked && cb.dataset.cpt === "ARP") document.querySelectorAll('[data-cpt]:not([data-cpt="ARP"])').forEach(x => { x.checked = false; });
+        if (cb.checked && cb.dataset.cpt !== "ARP") { const arp = document.querySelector('[data-cpt="ARP"]'); if (arp) arp.checked = false; }
+        S.c.types = ["AWP", "ACP", "ARP", "APU"].filter(t => document.querySelector(`[data-cpt="${t}"]`).checked);
+        renderSettings(); live();
+      };
+    });
     // ---- output: Combine Panels Summary / Production Order, like the Truck plan result tabs ----
     let ctabN = 1;
     function ctab(n) {
@@ -3696,10 +3756,10 @@ function cutPage(p, rows, logo, slabPage, thick) {
   fields("fs", SET); fields("fi", INF); rowsUI(); hint();
   // PDF export. Pick the sections and the format:
   //   - One multi-page PDF: every selected page together in a single file.
-  //   - Separate single-page PDFs: one file per page, all named the same way
-  //     ("<date> <project> - <section> - Page n").
-  // A browser can only write a PDF through its own print dialog, so the single-page
-  // mode opens that dialog once per page with the file name already filled in
+  //   - Separate PDFs per section: one file per tab section (Truck Plan, Material Summary,
+  //     Door Summary, Combine Panels), named "<date> <project> - <section>".
+  // A browser can only write a PDF through its own print dialog, so the separate mode
+  // opens that dialog once per section with the file name already filled in
   // (the page title is the default file name).
   const pdfDialog = $("pdf-dialog");
   const pdfChecks = [$("pdf-inc-packing"), $("pdf-inc-material"), $("pdf-inc-doors"), $("pdf-inc-cutting"), $("pdf-inc-truck-plan"), $("pdf-inc-combine"), $("pdf-inc-production")];
@@ -3717,6 +3777,13 @@ function cutPage(p, rows, logo, slabPage, thick) {
     { name: "Truck Plan", get: () => ($("res").style.display !== "none" && $("plan").innerHTML.trim() ? $("plan") : null) },
     { name: "Combine Panels Summary", get: () => ($("cres").style.display !== "none" && $("csum").innerHTML.trim() ? $("csum") : null) },
     { name: "Production Order", get: () => ($("cres").style.display !== "none" && $("cprod").innerHTML.trim() ? $("cprod") : null) }
+  ];
+  // Separate-PDF mode groups the sections above by tab: one file per group, in this order.
+  const PDF_GROUPS = [
+    { name: "Truck Plan", sections: ["Truck Packing List", "Cutting List", "Truck Plan"] },
+    { name: "Material Summary", sections: ["Material Summary"] },
+    { name: "Door Summary", sections: ["Door Summary"] },
+    { name: "Combine Panels", sections: ["Combine Panels Summary", "Production Order"] }
   ];
   // A fresh, detached copy of a section (works for DOM elements and for HTML strings such as the cutting list).
   const pdfClone = src => {
@@ -3755,29 +3822,38 @@ function cutPage(p, rows, logo, slabPage, thick) {
     const restoreTitle = () => { document.title = oldTitle; };
     window.onafterprint = () => { restoreTitle(); cleanup(); }; window.print(); setTimeout(cleanup, 1800); setTimeout(restoreTitle, 120000);
   };
-  // Single-page mode: walks through the pages one at a time. The first page starts straight away;
-  // after each one the panel offers the next page (Save / Skip / Stop).
+  // Separate mode: walks through the section groups one at a time (Truck Plan, Material Summary,
+  // Door Summary, Combine Panels). The first section starts straight away; after each one the
+  // panel offers the next section (Save / Skip / Stop).
   const runPdfSequence = (units, skipped) => {
     let i = 0; const total = units.length; const fileName = u => fileBase() + " - " + u.label; const finish = () => { pdfSeq.hidden = true; };
     const show = () => {
-      $("pdf-seq-count").textContent = "Page " + (i + 1) + " of " + total; $("pdf-seq-name").textContent = fileName(units[i]) + ".pdf";
+      $("pdf-seq-count").textContent = "Section " + (i + 1) + " of " + total; $("pdf-seq-name").textContent = fileName(units[i]) + ".pdf";
       $("pdf-seq-fill").style.width = Math.round(i / total * 100) + "%";
       $("pdf-seq-note").textContent = skipped.length ? "Not generated yet, so not included: " + skipped.join(", ") + "." : "";
-      $("pdf-seq-next").textContent = "Save page " + (i + 1); $("pdf-seq-skip").style.display = i < total - 1 ? "" : "none"; pdfSeq.hidden = false;
+      $("pdf-seq-next").textContent = "Save PDF " + (i + 1); $("pdf-seq-skip").style.display = i < total - 1 ? "" : "none"; pdfSeq.hidden = false;
     };
     const advance = () => { i++; if (i >= total) finish(); else show(); };
-    const saveCurrent = () => { pdfSeq.hidden = true; pdfPrint([units[i].node.cloneNode(true)], fileName(units[i]), advance); };
+    const saveCurrent = () => { pdfSeq.hidden = true; pdfPrint(units[i].nodes.map(n => n.cloneNode(true)), fileName(units[i]), advance); };
     $("pdf-seq-next").onclick = saveCurrent; $("pdf-seq-skip").onclick = advance; $("pdf-seq-stop").onclick = finish; show(); saveCurrent();
   };
   $("pdf-confirm").onclick = () => {
     const chosen = pdfChecks.map(c => c.checked); if (!chosen.some(Boolean)) { alert("Select at least one section to include."); return; }
     closePdfDialog();
     if ($("pdf-mode-single").checked) {
+      // Separate PDFs: one file per tab section (Truck Plan / Material Summary / Door Summary /
+      // Combine Panels), containing every selected section of that tab as a multi-page PDF.
       const units = [], skipped = [];
-      PDF_SECTIONS.forEach((sec, k) => {
-        if (!chosen[k]) return; const node = pdfClone(sec.get()); if (!node) { skipped.push(sec.name); return; }
-        const pages = pdfPages(node);
-        pages.forEach((el, n) => units.push({ node: el, label: sec.name + (pages.length > 1 ? " - Page " + (n + 1) : "") }));
+      PDF_GROUPS.forEach(gr => {
+        const nodes = []; let anyChosen = false;
+        gr.sections.forEach(secName => {
+          const k = PDF_SECTIONS.findIndex(s => s.name === secName);
+          if (k < 0 || !chosen[k]) return;
+          anyChosen = true;
+          const node = pdfClone(PDF_SECTIONS[k].get());
+          if (node) nodes.push(node); else skipped.push(secName);
+        });
+        if (anyChosen && nodes.length) units.push({ nodes, label: gr.name });
       });
       if (!units.length) { alert("Nothing has been generated yet for the selected sections."); return; }
       runPdfSequence(units, skipped); return;
