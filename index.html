@@ -3518,10 +3518,13 @@ function cutPage(p, rows, logo, slabPage, thick) {
       const cols = "grid-template-columns:1fr 1fr";
       return r.production.map(pg => {
         const tq = pg.rows.reduce((s, x) => s + x.qty, 0);
+        const tlm = pg.rows.reduce((s, x) => s + x.qty * x.len, 0) / 1000;
         return `<section class="pg" style="min-height:0">` + pageHead("PRODUCTION ORDER", pg.th) +
           `<div class="t3 h" style="${cols}"><div>QUANTITY</div><div>LENGTH (mm)</div></div>` +
           pg.rows.map(x => `<div class="t3" style="${cols}">${cell(fmtQty(x.qty))}${cell(fmtMm(x.len))}</div>`).join("") +
-          il("", "", "Quantity:", fmtQty(tq) + " pcs.", "#CC0000") +
+          il("", "", "Total PCS:", fmtQty(tq) + " pcs.", "#CC0000") +
+          il("", "", "Total Linear Meter:", tlm.toFixed(3) + " lm", "#CC0000") +
+          `<div class="sig"><div><b>Prepared by:</b><span>${esc(getStaffName(S.p, "prep"))}</span><i>Draftsman</i></div></div>` +
           `</section>`;
       }).join("");
     }
