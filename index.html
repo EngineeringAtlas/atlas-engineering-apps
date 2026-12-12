@@ -3595,8 +3595,9 @@ function cutPage(p, rows, logo, slabPage, thick) {
     function renderRows() {
       const d = S.c; if (!d.rows.length || filled(d.rows[d.rows.length - 1])) d.rows.push(blank());
       const _types = S.c.types || [];
-      const thOpts = _types.length === 1 && _types[0] === "APU" ? ["50 SLAB", "75 SLAB", "100 SLAB", "150 SLAB"]
-        : _types.includes("ARP") ? ["25", "50"]
+      const thOpts = _types.includes("ARP") ? ["25", "50"]
+        : _types.length === 1 && _types[0] === "APU" ? ["50 SLAB", "75 SLAB", "100 SLAB", "150 SLAB"]
+        : (_types.includes("AWP") || _types.includes("ACP")) ? (_types.includes("APU") ? ["50", "75", "100", "150", "50 SLAB", "75 SLAB", "100 SLAB", "150 SLAB"] : ["50", "75", "100", "150"])
         : ["25", "50", "75", "100", "150", "25 SLAB", "50 SLAB", "75 SLAB", "100 SLAB", "150 SLAB"];
       $("crows").innerHTML = d.rows.map((r, i) =>
         `<tr><td class="rh" data-rh="${i}" title="Click to select the whole row">${i + 1}</td>` +
@@ -3946,7 +3947,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
   $a("adm").onclick = () => { dlg.hidden = false; gate(); };
   window.addEventListener("keydown", e => { if (e.key === "Escape" && !dlg.hidden) lock(); });
 })();
-// Mobile print preview: scale the printed pages to fit the phone's portrait width (CSS reads -fit; desktop and print are untouched)
+// Mobile print preview: scale the printed pages to fit the phone's portrait width (CSS reads --fit; desktop and print are untouched)
 (function () {
   const mq = window.matchMedia("(max-width:760px)"), hosts = ["lists", "cut", "plan", "qsum", "dsum", "csum", "cprod"].map(id => document.getElementById(id)).filter(Boolean);
   let raf = 0;
