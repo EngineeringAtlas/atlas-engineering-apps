@@ -1065,7 +1065,6 @@ body.cm #fi label:has([data-k="po"]) {
             <th data-hc="0" title="Click to select the whole column">Qty</th>
             <th data-hc="1" title="Click to select the whole column">Length (mm)</th>
             <th data-hc="2" title="Click to select the whole column">Thickness (blank = default)</th>
-            <th data-hc="3" title="Rows with the same Set and thickness are combined; blank = 1">Set</th>
             <th style="width:34px"></th>
           </tr>
         </thead>
@@ -1076,7 +1075,7 @@ body.cm #fi label:has([data-k="po"]) {
         <button id="cclr" type="button">Clear</button>
         <button id="cdel" type="button" title="Click row numbers to select rows first">Delete selected rows</button>
         <button id="csmp" type="button">Load sample</button>
-        <span class="sz" id="chint">Rows with the same Set and thickness are combined into panels within the limits above; blank Set = 1.</span>
+        <span class="sz" id="chint">Rows of the same thickness are combined into panels within the limits above.</span>
         <span id="ctot" style="margin-left:auto;font-size:12px;color:var(--muted);font-weight:650"></span>
       </div>
     </div>
@@ -3196,14 +3195,14 @@ function cutPage(p, rows, logo, slabPage, thick) {
     $("ldd").onchange = openProject; hookDoor = live; fix(); render(); return { fix, render, live };
   })();
   // COMBINE PANELS - combine panel lengths into combined lengths for production.
-  // Input rows are grouped by Set + thickness, then partitioned into combined panels within the limits
+  // Input rows are grouped by thickness, then partitioned into combined panels within the limits
   // for the panel type: slabs are packed as full as possible under the thickness maximum (150mm: 11.85m,
   // 100mm: 8m, 75/50mm: 6m); ceiling panels must be 2.5-13m and are steered into the preferred 4-7m range.
   // QUANTITY/SET is how many combined panels have that pattern, NO OF PCS (PER SET) is the pieces of each
   // length in one combined panel, and LINEAR METER is qty x length / 1000. Every input piece is used once.
   const Cp = (() => {
-    const K = ["q", "l", "t", "set"];
-    const blank = () => ({ q: "", l: "", t: "", set: "" });
+    const K = ["q", "l", "t"];
+    const blank = () => ({ q: "", l: "", t: "" });
     const fresh = () => ({ th: "75", pw: "1", rows: [blank()] });
     const filled = r => K.some(k => String(r[k] ?? "").trim() !== "");
     const THICKNESSES = ["50", "75", "100", "150"];
@@ -3212,7 +3211,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
       S.c = {
         th: THICKNESSES.includes(String(c.th)) ? String(c.th) : "75",
         pw: ["1", "1.15"].includes(String(c.pw)) ? String(c.pw) : "1",
-        rows: Array.isArray(c.rows) && c.rows.length ? c.rows.map(r => Object.assign(blank(), r)) : [blank()]
+        rows: Array.isArray(c.rows) && c.rows.length ? c.rows.map(r => ({ q: String(r.q ?? ""), l: String(r.l ?? ""), t: String(r.t ?? "") })) : [blank()]
       };
     }
     const num = v => { const n = parseFloat(String(v ?? "").replace(/,/g, "")); return isNaN(n) ? 0 : n; };
@@ -3393,13 +3392,12 @@ function cutPage(p, rows, logo, slabPage, thick) {
         const q = num(r.q); const l = lenMm(r.l);
         if (!(q > 0) || !(l > 0)) { invalid++; return; }
         const th = parseThicknessMM(r.t) || num(S.c.th) || 0;
-        const set = String(r.set ?? "").trim() || "1";
-        valid.push({ q, l, th, set });
+        valid.push({ q, l, th });
       });
       const byGroup = {};
       valid.forEach(r => {
-        const gk = r.set + "|" + r.th;
-        const g = byGroup[gk] || (byGroup[gk] = { set: r.set, th: r.th, byLen: {} });
+        const gk = String(r.th);
+        const g = byGroup[gk] || (byGroup[gk] = { th: r.th, byLen: {} });
         g.byLen[r.l] = (g.byLen[r.l] || 0) + r.q;
       });
       const groups = [];
@@ -3421,7 +3419,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
           const comps = lens.map((len, i) => ({ len, perSet: p.counts[i], qty: p.counts[i] * p.qty, lm: p.counts[i] * p.qty * len / 1000 })).filter(c => c.perSet > 0);
           const piecesInBin = comps.reduce((s, c) => s + c.perSet, 0);
           groups.push({
-            set: g.set, th: g.th, comps, qtyPerSet: p.qty,
+            th: g.th, comps, qtyPerSet: p.qty,
             combineMm: comps.reduce((s, c) => s + c.len * c.perSet, 0),
             pcs: comps.reduce((s, c) => s + c.qty, 0),
             lm: comps.reduce((s, c) => s + c.lm, 0),
@@ -3429,13 +3427,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
           });
         });
       });
-      groups.sort((a, b) => {
-        const an = Number(a.set), bn = Number(b.set);
-        if (!isNaN(an) && !isNaN(bn) && an !== bn) return an - bn;
-        if (a.set !== b.set) return a.set < b.set ? -1 : 1;
-        if (a.th !== b.th) return a.th - b.th;
-        return b.combineMm - a.combineMm;
-      });
+      groups.sort((a, b) => a.th - b.th || b.combineMm - a.combineMm);
       // Production order: one row per combined length, quantities summed per thickness
       const prodByTh = {};
       groups.forEach(g => {
@@ -3475,16 +3467,10 @@ function cutPage(p, rows, logo, slabPage, thick) {
       const tdStyle = "border:1px solid #000000;padding:4px 6px;text-align:center;font-size:12px;color:#000000;background:#ffffff";
       const pages = ths.map(th => {
         const gs = r.groups.filter(g => g.th === th);
-        const multiSet = new Set(gs.map(g => g.set)).size > 1;
         let h = `<table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;border-radius:0">` +
           `<colgroup><col style="width:130px"><col style="width:142px"><col style="width:100px"><col style="width:124px"><col style="width:102px"><col></colgroup>` +
           `<thead><tr>` + ["COMBINE LENGTH", "NO OF PCS (PER SET)", "QUANTITY/SET", "TOTAL PCS (NEED)", "LINEAR METER", "REMARKS"].map(t => `<th style="${thStyle}">${t}</th>`).join("") + `</tr></thead><tbody>`;
-        let lastSet = null;
         gs.forEach(g => {
-          if (g.set !== lastSet) {
-            lastSet = g.set;
-            if (multiSet) h += `<tr><td colspan="6" style="${tdStyle};text-align:left;font-weight:700;background:#d9d9d9">SET ${esc(g.set)}</td></tr>`;
-          }
           const span = g.comps.length;
           const piecesInBin = g.comps.reduce((s, c) => s + c.perSet, 0);
           g.comps.forEach((c, i) => {
@@ -3540,8 +3526,8 @@ function cutPage(p, rows, logo, slabPage, thick) {
       const hint = $("chint");
       if (hint) {
         const lim = combineLimits(num(S.c.th));
-        hint.textContent = "Rows with the same Set and thickness are combined into panels " +
-          (lim.slab ? "up to " + fmtM(lim.maxMm) + " long; blank Set = 1." : "2.5m to 13m long (preferably 4m to 7m); blank Set = 1.");
+        hint.textContent = "Rows of the same thickness are combined into panels " +
+          (lim.slab ? "up to " + fmtM(lim.maxMm) + " long." : "2.5m to 13m long (preferably 4m to 7m).");
       }
     }
     function renderSettings() { if ($("cth")) $("cth").value = S.c.th; if ($("cpw")) $("cpw").value = S.c.pw; specText(); }
@@ -3549,10 +3535,9 @@ function cutPage(p, rows, logo, slabPage, thick) {
       const d = S.c; if (!d.rows.length || filled(d.rows[d.rows.length - 1])) d.rows.push(blank());
       $("crows").innerHTML = d.rows.map((r, i) =>
         `<tr><td class="rh" data-rh="${i}" title="Click to select the whole row">${i + 1}</td>` +
-        K.map(k => `<td><input data-r="${i}" data-c="${k}"${k === "t" ? ' list="ctd"' : k === "set" ? ' list="csetd"' : ""} value="${esc(r[k])}"></td>`).join("") +
+        K.map(k => `<td><input data-r="${i}" data-c="${k}"${k === "t" ? ' list="ctd"' : ""} value="${esc(r[k])}"></td>`).join("") +
         `<td><button data-del="${i}" type="button" style="border:0">×</button></td></tr>`).join("") +
-        `<datalist id="ctd">${["25", "50", "75", "100", "150", "25 SLAB", "50 SLAB", "75 SLAB", "100 SLAB", "150 SLAB"].map(o => `<option value="${o}">`).join("")}</datalist>` +
-        `<datalist id="csetd">${["1", "2", "3", "4", "5"].map(o => `<option value="${o}">`).join("")}</datalist>`;
+        `<datalist id="ctd">${["25", "50", "75", "100", "150", "25 SLAB", "50 SLAB", "75 SLAB", "100 SLAB", "150 SLAB"].map(o => `<option value="${o}">`).join("")}</datalist>`;
       totals(); paintSel();
     }
     function render() { renderSettings(); renderRows(); live(); }
@@ -3661,7 +3646,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
     $("cclr").onclick = () => { S.c.rows = [blank()]; renderRows(); live(); };
     $("csmp").onclick = () => {
       S.c.th = "75"; S.c.pw = "1";
-      S.c.rows = [{ q: "10", l: "2900", t: "", set: "1" }, { q: "10", l: "2700", t: "", set: "1" }];
+      S.c.rows = [{ q: "10", l: "2900", t: "" }, { q: "10", l: "2700", t: "" }];
       renderSettings(); renderRows(); live();
     };
     $("cth").onchange = e => { S.c.th = e.target.value; specText(); live(); };
