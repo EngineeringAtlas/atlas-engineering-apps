@@ -793,62 +793,6 @@ body:not(.dark) :is(#qres > .bar, #dres > .bar) { padding: 7px; border: 1px soli
   #plan .truck { overflow:visible; }
   #plan .truck > div { min-width:0; width:max-content; zoom:var(--fit,1); margin:0 auto; }
 }
-/* COMBINE PANELS TAB (same patterns as the Door Summary tab) */
-#cpt { display: none; }
-body.cm #cpt { display: block; }
-body.cm .tk, body.cm #qt, body.cm #dt { display: none !important; }
-body.cm #fi .pt,
-body.cm #fi label:has([data-k="outSkin"]),
-body.cm #fi label:has([data-k="inSkin"]),
-body.cm #fi label:has([data-k="prep"]),
-body.cm #fi label:has([data-k="chk"]),
-body.cm #fi label:has([data-k="po"]) {
-  display: none;
-}
-#crows td.rh { cursor: pointer; text-align: center; user-select: none; background: var(--th-bg); font-weight: 600; width: 30px; }
-#crows td.sel { background: rgba(44, 198, 138, 0.20); box-shadow: inset 0 0 0 1px #2cc68a; }
-#crows td.sel input { background: transparent; }
-#crows td.rh.selh { background: #2cc68a; color: #0d2a1f; }
-#cpt .sz { color: var(--muted); font-size: 12px; }
-@media screen {
-  #cpt > .card {
-    border: 1px solid var(--line); border-top: 1px solid var(--line); border-radius: 18px; padding: 22px 24px; margin-bottom: 18px;
-    background: var(--card-bg); box-shadow: var(--sh-sm); transition: box-shadow .3s var(--ease), border-color .3s ease, transform .3s var(--ease);
-  }
-  #cpt > .card:hover { box-shadow: var(--sh-md); }
-  body.cm #cpt, #cres { animation: mt-fade .4s ease both; }
-  body.cm #cpt > * { animation: mt-rise .45s var(--ease) both; }
-  #cpt .card > h3 {
-    display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 800; letter-spacing: .09em; color: var(--text);
-    margin: 0 0 18px; text-align: left; justify-content: flex-start;
-  }
-  #cpt .card > h3::before { content: ""; width: 4px; height: 16px; border-radius: 4px; flex: none; background: linear-gradient(180deg, var(--accent), #1fa371); }
-  #cres > .bar { padding: 7px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 11px; box-shadow: var(--sh-sm); }
-  #cres > .bar button.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
-  body:not(.dark) #cres > .bar {
-    --card-bg: #292e39; --text: #eef0f4; --muted: #b3bac6; --border: #3d4452; --line: #3d4452;
-    --btn-bg: #343a47; --btn-hover: #3f4655; background: var(--card-bg); color: var(--text);
-    padding: 7px; border: 1px solid var(--border); border-radius: 11px;
-  }
-  #csum .pg, #cprod .pg { box-shadow: var(--sh-md); border-radius: 6px; transition: box-shadow .3s ease; }
-}
-@media screen and (max-width:760px) {
-  .app-header .mode-switch { grid-template-columns: repeat(4, minmax(0,1fr)); }
-  .app-header #m4::before { content: "▥"; }
-  #cpt > .card { padding: 14px 12px; margin-bottom: 12px; border-radius: 13px; }
-  #cpt .card > h3 { font-size: 11px; letter-spacing: .065em; margin-bottom: 13px; flex-wrap: wrap; gap: 7px; }
-  #cpt table { display: block; width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: nowrap; }
-  #cpt table th, #cpt table td { white-space: nowrap; }
-  #cres > .bar { position: sticky; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 30; flex-wrap: wrap; background: var(--card-bg); }
-  #cres > .bar button { flex: 1 1 auto; min-width: calc(50% - 8px); }
-  #ctot { width: 100%; margin-left: 0 !important; }
-  #csum, #cprod { background: #e4e7ec; padding: 10px 6px; border-radius: 10px; overflow: hidden; }
-  body.dark #csum, body.dark #cprod { background: #0c0e12; }
-  #csum .pg, #cprod .pg { width: 680px; max-width: none; zoom: var(--fit,1); margin: 0 auto 10px; box-shadow: 0 2px 10px rgba(0,0,0,.2); }
-}
-@media print {
-  #csum, #cprod { margin-top: 0 !important; }
-}
 </style>
 </head>
 <body>
@@ -864,10 +808,9 @@ body.cm #fi label:has([data-k="po"]) {
     <button id="m1" class="on" type="button">Truck plan</button>
     <button id="m2" type="button">Material Summary</button>
     <button id="m3" type="button">Door summary</button>
-    <button id="m4" type="button">Combine Panels</button>
   </nav>
   <div class="head-actions">
-    <button id="svw" type="button" title="Saves the truck plan, the material summary, the door summary and combine panels together">Save Project</button>
+    <button id="svw" type="button" title="Saves the truck plan, the material summary and the door summary together">Save Project</button>
     <button id="pdfw" type="button" title="Choose which sections to include in a PDF">Save PDF</button>
     <button id="opw" type="button" title="Open any saved project file">Open</button>
     <input type="file" id="ldw" accept=".json" hidden>
@@ -889,8 +832,6 @@ body.cm #fi label:has([data-k="po"]) {
       <label><input type="checkbox" id="pdf-inc-doors" checked> <span><strong>Door Summary</strong><small>Generated door summary</small></span></label>
       <label><input type="checkbox" id="pdf-inc-cutting"> <span><strong>Cutting List</strong><small>Panel cutting list pages</small></span></label>
       <label><input type="checkbox" id="pdf-inc-truck-plan"> <span><strong>Truck Plan</strong><small>Truck loading layout</small></span></label>
-      <label><input type="checkbox" id="pdf-inc-combine" checked> <span><strong>Combine Panels Summary</strong><small>Generated combine panels summary</small></span></label>
-      <label><input type="checkbox" id="pdf-inc-production"> <span><strong>Production Order</strong><small>Generated production order (combine panels)</small></span></label>
     </div>
     <div class="pdf-checks pdf-mode" role="radiogroup" aria-label="PDF format">
       <div class="pdf-mode-title">PDF format</div>
@@ -964,7 +905,7 @@ body.cm #fi label:has([data-k="po"]) {
       </div>
     </div>
   </div>
-  <div class="bar np tk" style="margin:0 0 12px">
+  <div class="bar np" style="margin:0 0 12px">
     <button class="p tk" id="go" type="button">CREATE TRUCK PACKING</button>
     <button id="sv" class="tk" type="button" title="Saves the truck plan only">Save project</button>
     <label class="tk" style="flex-direction:row;gap:6px;align-items:center">
@@ -1038,62 +979,6 @@ body.cm #fi label:has([data-k="po"]) {
         <button id="dpr" type="button">Print / Save PDF</button>
       </div>
       <div id="dsum" style="margin-top:10px"></div>
-    </div>
-  </div>
-  <div id="cpt">
-    <div class="card np">
-      <h3>Combine Panels settings</h3>
-      <div class="g">
-        <label>Panel thickness (mm)<select id="cth"><option value="50">50</option><option value="75" selected>75</option><option value="100">100</option><option value="150">150</option></select></label>
-        <label>Panel width<select id="cpw"><option value="1" selected>1.00 m (SLAB)</option><option value="1.15">1.15 m (CEILING)</option></select></label>
-        <div class="pt">Specification<span id="cspec" style="color:var(--text);font-weight:700">SLAB 75 mm THICKNESS</span></div>
-      </div>
-    </div>
-    <div class="card np">
-      <h3>
-        Panels
-        <span style="text-transform:none;font-weight:400">
-          - paste cells copied from Excel
-        </span>
-      </h3>
-      <table>
-        <thead>
-          <tr>
-            <th style="width:30px" data-hc="all" title="Select all">#</th>
-            <th data-hc="0" title="Click to select the whole column">Qty</th>
-            <th data-hc="1" title="Click to select the whole column">Length (mm)</th>
-            <th data-hc="2" title="Click to select the whole column">Thickness (blank = default)</th>
-            <th data-hc="3" title="Rows with the same Set and thickness are combined; blank = 1">Set</th>
-            <th style="width:34px"></th>
-          </tr>
-        </thead>
-        <tbody id="crows"></tbody>
-      </table>
-      <div class="bar">
-        <button id="cadd" type="button">+ Add row</button>
-        <button id="cclr" type="button">Clear</button>
-        <button id="cdel" type="button" title="Click row numbers to select rows first">Delete selected rows</button>
-        <button id="csmp" type="button">Load sample</button>
-        <span class="sz">Rows with the same Set and thickness are combined; blank Set = 1.</span>
-        <span id="ctot" style="margin-left:auto;font-size:12px;color:var(--muted);font-weight:650"></span>
-      </div>
-    </div>
-    <div class="bar np" style="margin:0 0 12px">
-      <button class="p" id="cgo" type="button">CREATE COMBINE PANELS</button>
-      <button id="svc" type="button" title="Saves the combine panels only">Save project</button>
-      <label style="flex-direction:row;gap:6px;align-items:center">
-        Open <input type="file" id="ldc" accept=".json">
-      </label>
-    </div>
-    <div id="cres" style="display:none">
-      <div class="bar np">
-        <button id="ct1" class="on" type="button">Combine Panels Summary</button>
-        <button id="ct2" type="button">Production Order</button>
-        <button id="ccp" type="button" style="display:none">Copy Table</button>
-        <button id="cpr" type="button" style="margin-left:auto">Print / Save PDF</button>
-      </div>
-      <div id="csum" style="margin-top:10px"></div>
-      <div id="cprod" style="display:none;margin-top:10px"></div>
     </div>
   </div>
   <div id="msg"></div>
@@ -2325,10 +2210,9 @@ function cutPage(p, rows, logo, slabPage, thick) {
   };
   let R = null;
   let hookDoor = null; // set by the Door summary module so its page follows Project info changes
-  let hookCombine = null; // set by the Combine Panels module so its pages follow Project info changes
   const save = () => {
     // Intentionally not stored in the browser: every time the page is opened it starts from the defaults.
-    renderCut(); if (hookDoor) hookDoor(); if (hookCombine) hookCombine();
+    renderCut(); if (hookDoor) hookDoor();
   };
   // The header logo is fixed: always the built-in Atlas logo.
   const currentLogo = () => DEFAULT_LOGO;
@@ -2547,7 +2431,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click();
   };
   $("sv").onclick = () => {
-    const o = Object.assign({}, S); delete o.q; delete o.d; delete o.c;
+    const o = Object.assign({}, S); delete o.q; delete o.d;
     saveJSON(Object.assign({ kind: "truck-plan" }, o), fileBase() + " Truck Plan.json", "Truck plan");
   };
   $("svq").onclick = () => {
@@ -2555,7 +2439,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
     saveJSON({ kind: "material", p: info, q: S.q }, fileBase() + " Material Summary.json", "Material Summary");
   };
   $("svw").onclick = () => {
-    saveJSON(Object.assign({ kind: "project" }, S), fileBase() + ".json", "Whole project (truck plan, material summary, door summary & combine panels)");
+    saveJSON(Object.assign({ kind: "project" }, S), fileBase() + ".json", "Whole project (truck plan, material summary & door summary)");
   };
   const openProject = e => {
     const f = e.target.files[0]; if (!f) return; const fr = new FileReader();
@@ -2566,15 +2450,13 @@ function cutPage(p, rows, logo, slabPage, thick) {
           if (!o.q) throw new Error("no material summary data"); Object.assign(S.p, o.p || {}); S.q = o.q;
         } else if (kind === "doors") {
           if (!o.d) throw new Error("no door data"); Object.assign(S.p, o.p || {}); S.d = o.d;
-        } else if (kind === "combine") {
-          if (!o.c) throw new Error("no combine panels data"); Object.assign(S.p, o.p || {}); S.c = o.c;
         } else {
           S = Object.assign(S, o);
         }
-        Qt.fix(); Qt.render(); Dr.fix(); Dr.render(); Cp.fix(); Cp.render(); fields("fs", SET); fields("fi", INF); rowsUI(); hint(); save();
+        Qt.fix(); Qt.render(); Dr.fix(); Dr.render(); fields("fs", SET); fields("fi", INF); rowsUI(); hint(); save();
         // A whole-project file contains all modules. Rebuild their visible
         // summaries immediately so the user does not need to press Create.
-        if (kind === "project") { $("go").click(); $("qgo").click(); $("dgo").click(); $("cgo").click(); }
+        if (kind === "project") { $("go").click(); $("qgo").click(); $("dgo").click(); }
       } catch (x) {
         $("msg").innerHTML = '<div class="err">Could not open that project file.</div>';
       }
@@ -2906,15 +2788,12 @@ function cutPage(p, rows, logo, slabPage, thick) {
       ps.textContent = "@page{size:letter portrait;margin:.25in}"; const old = document.title; document.title = fileBase() + " MATERIAL SUMMARY";
       window.onafterprint = () => { document.title = old; }; window.print(); setTimeout(() => { document.title = old; }, 120000);
     };
-    // Mode switch (Truck plan / Material Summary / Door Summary / Combine Panels)
+    // Mode switch (Truck plan / Material Summary)
     const setMode = m => {
-      document.body.classList.toggle("qm", m === 2); document.body.classList.toggle("dm", m === 3);
-      document.body.classList.toggle("cm", m === 4); $("m1").className = m === 1 ? "on" : "";
-      $("m2").className = m === 2 ? "on" : ""; $("m3").className = m === 3 ? "on" : ""; $("m4").className = m === 4 ? "on" : "";
-      if (m === 2) live(); if (m === 3) Dr.live(); if (m === 4) Cp.live();
+      document.body.classList.toggle("qm", m === 2); document.body.classList.toggle("dm", m === 3); $("m1").className = m === 1 ? "on" : "";
+      $("m2").className = m === 2 ? "on" : ""; $("m3").className = m === 3 ? "on" : ""; if (m === 2) live(); if (m === 3) Dr.live();
     };
-    $("m1").onclick = () => setMode(1); $("m2").onclick = () => setMode(2); $("m3").onclick = () => setMode(3);
-    $("m4").onclick = () => setMode(4); fix(); render();
+    $("m1").onclick = () => setMode(1); $("m2").onclick = () => setMode(2); $("m3").onclick = () => setMode(3); fix(); render();
     return { fix, render };
   })();
   // DOOR SUMMARY - text summary per door group + door material summary
@@ -3193,332 +3072,6 @@ function cutPage(p, rows, logo, slabPage, thick) {
     };
     $("ldd").onchange = openProject; hookDoor = live; fix(); render(); return { fix, render, live };
   })();
-  // COMBINE PANELS - combine panel lengths into combined lengths for production.
-  // Input rows are grouped by Set + thickness and combined end to end into one panel per set.
-  // QUANTITY/SET is the number of complete sets (the GCD of the row quantities when they are whole numbers),
-  // NO OF PCS (PER SET) is each row's quantity divided by QUANTITY/SET, and LINEAR METER is qty x length / 1000.
-  const Cp = (() => {
-    const K = ["q", "l", "t", "set"];
-    const blank = () => ({ q: "", l: "", t: "", set: "" });
-    const fresh = () => ({ th: "75", pw: "1", rows: [blank()] });
-    const filled = r => K.some(k => String(r[k] ?? "").trim() !== "");
-    const THICKNESSES = ["50", "75", "100", "150"];
-    function fix() {
-      const c = S.c || {};
-      S.c = {
-        th: THICKNESSES.includes(String(c.th)) ? String(c.th) : "75",
-        pw: ["1", "1.15"].includes(String(c.pw)) ? String(c.pw) : "1",
-        rows: Array.isArray(c.rows) && c.rows.length ? c.rows.map(r => Object.assign(blank(), r)) : [blank()]
-      };
-    }
-    const num = v => { const n = parseFloat(String(v ?? "").replace(/,/g, "")); return isNaN(n) ? 0 : n; };
-    const fmtQty = v => {
-      const n = Number(v);
-      if (!isFinite(n)) return "";
-      if (Math.abs(n - Math.round(n)) < 1e-9) return String(Math.round(n));
-      return String(parseFloat(n.toFixed(3)));
-    };
-    const fmtMm = fmtQty;
-    const fmtM = mm => (Number(mm) / 1000).toFixed(3) + "m";
-    const fmtWidthM = pw => Number(pw).toFixed(3) + "m";
-    const specTitle = (th, pw) => {
-      const t = fmtMm(th);
-      if (Number(pw) === 1) return "SLAB " + t + " mm THICKNESS";
-      if (Number(pw) === 1.15) return "CEILING " + t + " mm THICKNESS";
-      return "";
-    };
-    function lenMm(v) {
-      const s = String(v ?? "").trim().toLowerCase().replace(/,/g, "");
-      const n = parseFloat(s);
-      if (!(n > 0)) return 0;
-      if (/m$/.test(s) && !/mm$/.test(s)) return Math.round(n * 1000);
-      return Math.round(n);
-    }
-    const gcd2 = (a, b) => { a = Math.abs(Math.round(a)); b = Math.abs(Math.round(b)); while (b) { const t = a % b; a = b; b = t; } return a || 1; };
-    function calc() {
-      const valid = []; let invalid = 0;
-      S.c.rows.forEach(r => {
-        if (!filled(r)) return;
-        const q = num(r.q); const l = lenMm(r.l);
-        if (!(q > 0) || !(l > 0)) { invalid++; return; }
-        const th = parseThicknessMM(r.t) || num(S.c.th) || 0;
-        const set = String(r.set ?? "").trim() || "1";
-        valid.push({ q, l, th, set });
-      });
-      const byGroup = {};
-      valid.forEach(r => {
-        const gk = r.set + "|" + r.th;
-        const g = byGroup[gk] || (byGroup[gk] = { set: r.set, th: r.th, byLen: {} });
-        g.byLen[r.l] = (g.byLen[r.l] || 0) + r.q;
-      });
-      const groups = Object.keys(byGroup).map(gk => {
-        const g = byGroup[gk];
-        const comps = Object.keys(g.byLen).map(l => ({ len: Number(l), qty: g.byLen[l] })).sort((a, b) => b.len - a.len);
-        const qtys = comps.map(c => c.qty);
-        const whole = qtys.every(q => Math.abs(q - Math.round(q)) < 1e-9);
-        const qtyPerSet = whole ? qtys.reduce(gcd2) : Math.min(...qtys);
-        comps.forEach(c => { c.perSet = c.qty / qtyPerSet; c.lm = c.qty * c.len / 1000; });
-        const combineMm = Math.round(comps.reduce((s, c) => s + c.len * c.perSet, 0) * 1000) / 1000;
-        return {
-          set: g.set, th: g.th, comps, qtyPerSet, combineMm,
-          pcs: comps.reduce((s, c) => s + c.qty, 0),
-          lm: comps.reduce((s, c) => s + c.lm, 0),
-          cuts: comps.length > 1 ? qtyPerSet * (comps.length - 1) : 0
-        };
-      }).sort((a, b) => {
-        const an = Number(a.set), bn = Number(b.set);
-        if (!isNaN(an) && !isNaN(bn) && an !== bn) return an - bn;
-        if (a.set !== b.set) return a.set < b.set ? -1 : 1;
-        return a.th - b.th;
-      });
-      // Production order: one row per combined length, quantities summed per thickness
-      const prodByTh = {};
-      groups.forEach(g => {
-        const pm = prodByTh[g.th] || (prodByTh[g.th] = {});
-        pm[g.combineMm] = (pm[g.combineMm] || 0) + g.qtyPerSet;
-      });
-      const production = Object.keys(prodByTh).map(th => ({
-        th: Number(th),
-        rows: Object.keys(prodByTh[th]).map(l => ({ qty: prodByTh[th][l], len: Number(l) })).sort((a, b) => b.len - a.len)
-      })).sort((a, b) => a.th - b.th);
-      return {
-        groups, production, invalid,
-        totalPcs: groups.reduce((s, g) => s + g.pcs, 0),
-        totalLM: groups.reduce((s, g) => s + g.lm, 0),
-        totalCuts: groups.reduce((s, g) => s + g.cuts, 0)
-      };
-    }
-    const il = (a, b, c, e, col, big) =>
-      `<div class="il${big ? " big" : ""}"><b>${a}</b><span${a ? "" : ' style="border:0"'}>${esc(b ?? "")}</span><b class="r">${c}</b><span${!c ? ' style="border:0"' : col ? ` style="color:${col};font-weight:700"` : ""}>${esc(e ?? "")}</span></div>`;
-    const cell = (t, st) => `<div style="height:auto;min-height:25px;line-height:1.35;padding:4px 6px;overflow:visible;${st || ""}">${t}</div>`;
-    const pageHead = (title, th) =>
-      (DEFAULT_LOGO ? `<img class="logo" style="height:${LOGO_PX}px" src="${DEFAULT_LOGO}">` : "") +
-      `<div class="plt">${title}</div>` +
-      il("Customer:", S.p.customer, "Date:", formatCutDate(S.p.date), null, true) +
-      il("Project:", S.p.project, "", "", null, true) +
-      il("Location:", S.p.location, "", "", null, true) +
-      `<div style="text-align:center;font-weight:700;font-size:13px;margin:8px 0 2px">${esc(specTitle(th, S.c.pw))}</div>` +
-      il("Thickness:", fmtMm(th) + "mm", "Panel width:", fmtWidthM(S.c.pw), null, true) +
-      `<div style="height:8px"></div>`;
-    function sumHTML() {
-      const r = calc(); const pw = S.c.pw;
-      let note = "";
-      if (r.invalid > 0) note += `<div class="dnote np">${r.invalid} panel row${r.invalid === 1 ? "" : "s"} ${r.invalid === 1 ? "has" : "have"} a missing or invalid Qty / Length and ${r.invalid === 1 ? "was" : "were"} left out.</div>`;
-      if (!r.groups.length) return note + `<div class="dnote np">No panel rows found. Fill in Qty and Length (mm) for at least one panel.</div>`;
-      const cols = "grid-template-columns:122px 142px 100px 124px 102px 1fr";
-      const ths = [...new Set(r.groups.map(g => g.th))].sort((a, b) => a - b);
-      const pages = ths.map(th => {
-        const gs = r.groups.filter(g => g.th === th);
-        let h = "";
-        gs.forEach(g => {
-          if (gs.length > 1) h += `<div style="font-weight:700;margin:10px 0 6px">SET ${esc(g.set)}</div>`;
-          h += `<div class="t3 h" style="${cols}"><div>COMBINE LENGTH</div><div>NO OF PCS (PER SET)</div><div>QUANTITY/SET</div><div>TOTAL PCS (NEED)</div><div>LINEAR METER</div><div>REMARKS</div></div>`;
-          g.comps.forEach((c, i) => {
-            h += `<div class="t3" style="${cols}">` + cell(i === 0 ? fmtM(g.combineMm) : "") +
-              cell(fmtM(c.len) + "-" + fmtQty(c.perSet) + "pc") +
-              cell(i === 0 ? fmtQty(g.qtyPerSet) : "") +
-              cell(fmtM(c.len) + "-" + fmtQty(c.qty) + "pcs") +
-              cell(c.lm.toFixed(3)) + cell("") + `</div>`;
-          });
-          h += `<div class="t3" style="${cols}">` + cell("") + cell("<b>TOTAL</b>") +
-            cell("<b>" + fmtQty(g.qtyPerSet) + "</b>") + cell("<b>" + fmtQty(g.pcs) + "pcs</b>") +
-            cell("<b>" + g.lm.toFixed(3) + "</b>") + cell("") + `</div>`;
-          h += `<div style="font-weight:700;margin:8px 0 14px">${fmtM(g.combineMm)} × ${fmtWidthM(pw)} × ${fmtMm(th)}mm = ${fmtQty(g.qtyPerSet)} PCS.</div>`;
-        });
-        const tp = gs.reduce((s, g) => s + g.pcs, 0); const tlm = gs.reduce((s, g) => s + g.lm, 0); const tc = gs.reduce((s, g) => s + g.cuts, 0);
-        return `<section class="pg" style="min-height:0">` + pageHead("COMBINE PANELS SUMMARY", th) + h +
-          il("", "", "Total PCS:", fmtQty(tp) + " pcs.", "#CC0000") +
-          il("", "", "Total Linear Meter:", tlm.toFixed(3) + " lm", "#CC0000") +
-          il("", "", "Total Cuts:", fmtQty(tc), "#CC0000") +
-          `</section>`;
-      }).join("");
-      return note + pages;
-    }
-    function prodHTML() {
-      const r = calc();
-      if (!r.production.length) return `<div class="dnote np">No production order rows found. Fill in Qty and Length (mm) for at least one panel, then create the combine panels.</div>`;
-      const cols = "grid-template-columns:1fr 1fr";
-      return r.production.map(pg => {
-        const tq = pg.rows.reduce((s, x) => s + x.qty, 0);
-        return `<section class="pg" style="min-height:0">` + pageHead("PRODUCTION ORDER", pg.th) +
-          `<div class="t3 h" style="${cols}"><div>QUANTITY</div><div>LENGTH (mm)</div></div>` +
-          pg.rows.map(x => `<div class="t3" style="${cols}">${cell(fmtQty(x.qty))}${cell(fmtMm(x.len))}</div>`).join("") +
-          il("", "", "Quantity:", fmtQty(tq) + " pcs.", "#CC0000") +
-          `</section>`;
-      }).join("");
-    }
-    const live = () => { if ($("cres").style.display !== "none") { $("csum").innerHTML = sumHTML(); $("cprod").innerHTML = prodHTML(); } };
-    // ---- panel rows (same behaviour as the Panels table of the truck plan) ----
-    function totals() {
-      let q = 0, lm = 0;
-      S.c.rows.forEach(r => { const a = num(r.q); const l = lenMm(r.l); if (a > 0 && l > 0) { q += a; lm += a * l; } });
-      const el = $("ctot"); if (el) el.textContent = "Total PCS: " + fmtQty(q) + "   |   Total LM: " + (lm / 1000).toFixed(2);
-    }
-    function specText() { const el = $("cspec"); if (el) el.textContent = specTitle(S.c.th, S.c.pw); }
-    function renderSettings() { if ($("cth")) $("cth").value = S.c.th; if ($("cpw")) $("cpw").value = S.c.pw; specText(); }
-    function renderRows() {
-      const d = S.c; if (!d.rows.length || filled(d.rows[d.rows.length - 1])) d.rows.push(blank());
-      $("crows").innerHTML = d.rows.map((r, i) =>
-        `<tr><td class="rh" data-rh="${i}" title="Click to select the whole row">${i + 1}</td>` +
-        K.map(k => `<td><input data-r="${i}" data-c="${k}"${k === "t" ? ' list="ctd"' : k === "set" ? ' list="csetd"' : ""} value="${esc(r[k])}"></td>`).join("") +
-        `<td><button data-del="${i}" type="button" style="border:0">×</button></td></tr>`).join("") +
-        `<datalist id="ctd">${["25", "50", "75", "100", "150", "25 SLAB", "50 SLAB", "75 SLAB", "100 SLAB", "150 SLAB"].map(o => `<option value="${o}">`).join("")}</datalist>` +
-        `<datalist id="csetd">${["1", "2", "3", "4", "5"].map(o => `<option value="${o}">`).join("")}</datalist>`;
-      totals(); paintSel();
-    }
-    function render() { renderSettings(); renderRows(); live(); }
-    $("crows").addEventListener("input", e => {
-      const d = e.target.dataset; if (d.r == null) return; S.c.rows[d.r][d.c] = e.target.value; totals(); live();
-      // typing in the last row opens a new empty row below it
-      if (Number(d.r) === S.c.rows.length - 1 && String(e.target.value).trim() !== "") {
-        const pos = e.target.selectionStart; renderRows(); const inp = $("crows").querySelector(`input[data-r="${d.r}"][data-c="${d.c}"]`);
-        if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (x) {} }
-      }
-    });
-    $("crows").addEventListener("click", e => {
-      const i = e.target.dataset.del; if (i == null) return; S.c.rows.splice(i, 1); renderRows(); live();
-    });
-    // Paste a block of cells copied from Excel / Google Sheets (starts at the clicked cell, or at the selection)
-    const pasteBlock = (txt, r0, c0) => {
-      const lines = txt.replace(/\r/g, "").split("\n"); while (lines.length && lines[lines.length - 1].trim() === "") lines.pop();
-      lines.forEach(line => {
-        const cells = line.split("\t").map(v => v.trim()); const up = cells.map(v => v.toUpperCase());
-        if (cells.every(v => v === "") || (up.includes("QTY") && up.includes("LENGTH"))) return; // blank / header row
-        while (S.c.rows.length <= r0) S.c.rows.push(blank()); cells.forEach((v, i) => { const k = K[c0 + i]; if (k) S.c.rows[r0][k] = v; }); r0++;
-      });
-    };
-    const isMulti = txt => /[\t\r\n]/.test(txt.replace(/[\r\n]+$/, ""));
-    $("crows").addEventListener("paste", e => {
-      const t = e.target; if (t.dataset.r == null) return; const txt = (e.clipboardData || window.clipboardData).getData("text");
-      if (!isMulti(txt)) return; // single value: normal paste
-      e.preventDefault(); pasteBlock(txt, Number(t.dataset.r), K.indexOf(t.dataset.c)); renderRows(); live();
-    });
-    // ---- Excel-like selection (same behaviour as the Panels table of the truck plan) ----
-    let SEL = null; let ANCHOR = null; let DRAG = false; const card = $("crows").closest(".card"); card.tabIndex = -1; const LASTC = K.length - 1;
-    const isField = el => /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
-    const focusSurface = () => {
-      if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); card.focus({ preventScroll: true });
-    };
-    const setSel = (ar, ac, br, bc) => {
-      SEL = { r1: Math.min(ar, br), r2: Math.max(ar, br), c1: Math.min(ac, bc), c2: Math.max(ac, bc) }; paintSel();
-    };
-    const clearSel = () => { SEL = null; paintSel(); };
-    const forSel = fn => {
-      if (!SEL) return; for (let r = SEL.r1; r <= Math.min(SEL.r2, S.c.rows.length - 1); r++) for (let c = SEL.c1; c <= SEL.c2; c++) fn(r, c);
-    };
-    function paintSel() {
-      const tb = $("crows"); const head = tb.closest("table").tHead;
-      tb.querySelectorAll(".sel, .selh").forEach(el => el.classList.remove("sel", "selh"));
-      head.querySelectorAll(".selh").forEach(el => el.classList.remove("selh")); if (!SEL) return; const n = S.c.rows.length;
-      if (SEL.r1 >= n) { SEL = null; return; }
-      if (SEL.r2 >= n) SEL.r2 = n - 1;
-      Array.from(tb.rows).forEach((tr, r) => {
-        if (r < SEL.r1 || r > SEL.r2) return; if (SEL.c1 === 0 && SEL.c2 === LASTC) tr.cells[0].classList.add("selh");
-        for (let c = SEL.c1; c <= SEL.c2; c++) tr.cells[c + 1].classList.add("sel");
-      });
-      if (SEL.r1 === 0 && SEL.r2 === n - 1) { for (let c = SEL.c1; c <= SEL.c2; c++) head.querySelector(`[data-hc="${c}"]`).classList.add("selh"); }
-    }
-    const selTSV = () => {
-      const lines = [];
-      for (let r = SEL.r1; r <= Math.min(SEL.r2, S.c.rows.length - 1); r++) {
-        const cells = []; for (let c = SEL.c1; c <= SEL.c2; c++) cells.push(String(S.c.rows[r][K[c]] ?? "")); lines.push(cells.join("\t"));
-      }
-      while (lines.length > 1 && /^\t*$/.test(lines[lines.length - 1])) lines.pop(); return lines.join("\n");
-    };
-    const clearCells = () => { forSel((r, c) => { S.c.rows[r][K[c]] = ""; }); renderRows(); live(); };
-    $("crows").closest("table").tHead.addEventListener("click", e => {
-      const th = e.target.closest("[data-hc]"); if (!th) return; const last = S.c.rows.length - 1;
-      if (th.dataset.hc === "all") {
-        setSel(0, 0, last, LASTC);
-      } else {
-        const c = Number(th.dataset.hc); if (e.shiftKey && ANCHOR && SEL && SEL.r1 === 0 && SEL.r2 === last) setSel(0, ANCHOR.c, last, c);
-        else { setSel(0, c, last, c); ANCHOR = { r: 0, c }; }
-      }
-      focusSurface();
-    });
-    $("crows").addEventListener("click", e => {
-      const h = e.target.closest("[data-rh]"); if (!h) return; const r = Number(h.dataset.rh);
-      if (e.shiftKey && ANCHOR) setSel(ANCHOR.r, 0, r, LASTC); else { setSel(r, 0, r, LASTC); ANCHOR = { r, c: 0 }; }
-      focusSurface();
-    });
-    $("crows").addEventListener("mousedown", e => {
-      const d = e.target.dataset; if (d.r == null) return; const r = Number(d.r); const c = K.indexOf(d.c);
-      if (e.shiftKey && ANCHOR) { e.preventDefault(); setSel(ANCHOR.r, ANCHOR.c, r, c); focusSurface(); return; }
-      ANCHOR = { r, c }; DRAG = true; if (SEL) clearSel();
-    });
-    $("crows").addEventListener("mouseover", e => {
-      if (!DRAG || !ANCHOR) return; const d = e.target.dataset; if (d.r == null) return; const r = Number(d.r); const c = K.indexOf(d.c);
-      if (!SEL && r === ANCHOR.r && c === ANCHOR.c) return; setSel(ANCHOR.r, ANCHOR.c, r, c); window.getSelection().removeAllRanges(); focusSurface();
-    });
-    document.addEventListener("mouseup", () => { DRAG = false; });
-    document.addEventListener("mousedown", e => { if (SEL && !card.contains(e.target)) clearSel(); });
-    card.addEventListener("keydown", e => {
-      if (!SEL || isField(e.target)) return; if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); clearCells(); }
-      else if (e.key === "Escape") clearSel();
-    });
-    ["copy", "cut"].forEach(ev => card.addEventListener(ev, e => {
-      if (!SEL || isField(e.target)) return; e.clipboardData.setData("text/plain", selTSV()); e.preventDefault(); if (ev === "cut") clearCells();
-    }));
-    // paste while cells are selected: a single value fills the selection, a block starts at its top-left cell
-    card.addEventListener("paste", e => {
-      if (!SEL || isField(e.target)) return; const txt = (e.clipboardData || window.clipboardData).getData("text"); e.preventDefault();
-      if (!isMulti(txt)) forSel((r, c) => { S.c.rows[r][K[c]] = txt.trim(); }); else pasteBlock(txt, SEL.r1, SEL.c1); SEL = null; renderRows();
-      live();
-    });
-    $("cdel").onclick = () => {
-      if (!SEL || SEL.c1 !== 0 || SEL.c2 !== LASTC) return; S.c.rows.splice(SEL.r1, SEL.r2 - SEL.r1 + 1); SEL = null; renderRows(); live();
-    };
-    $("cadd").onclick = () => { S.c.rows.push(blank()); renderRows(); };
-    $("cclr").onclick = () => { S.c.rows = [blank()]; renderRows(); live(); };
-    $("csmp").onclick = () => {
-      S.c.th = "75"; S.c.pw = "1";
-      S.c.rows = [{ q: "10", l: "2900", t: "", set: "1" }, { q: "10", l: "2700", t: "", set: "1" }];
-      renderSettings(); renderRows(); live();
-    };
-    $("cth").onchange = e => { S.c.th = e.target.value; specText(); live(); };
-    $("cpw").onchange = e => { S.c.pw = e.target.value; specText(); live(); };
-    // ---- output: Combine Panels Summary / Production Order, like the Truck plan result tabs ----
-    let ctabN = 1;
-    function ctab(n) {
-      ctabN = n; $("csum").style.display = n === 1 ? "" : "none"; $("cprod").style.display = n === 2 ? "" : "none";
-      $("ct1").className = n === 1 ? "on" : ""; $("ct2").className = n === 2 ? "on" : "";
-      const cp = $("ccp"); if (cp) cp.style.display = n === 2 ? "" : "none";
-    }
-    $("ct1").onclick = () => ctab(1); $("ct2").onclick = () => ctab(2);
-    $("cgo").onclick = () => { $("cres").style.display = ""; $("csum").innerHTML = sumHTML(); $("cprod").innerHTML = prodHTML(); ctab(ctabN || 1); };
-    $("ccp").onclick = async () => {
-      const r = calc();
-      const lines = ["QUANTITY\tLENGTH (mm)"];
-      r.production.forEach(pg => pg.rows.forEach(x => lines.push(fmtQty(x.qty) + "\t" + fmtMm(x.len))));
-      const txt = lines.join("\n");
-      const done = () => { const b = $("ccp"); b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy Table"; }, 1400); };
-      try { await navigator.clipboard.writeText(txt); done(); }
-      catch (x) {
-        const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select();
-        try { document.execCommand("copy"); done(); } catch (y) {}
-        ta.remove();
-      }
-    };
-    $("cpr").onclick = () => {
-      let ps = document.getElementById("pgs"); if (!ps) { ps = document.createElement("style"); ps.id = "pgs"; document.head.appendChild(ps); }
-      ps.textContent = "@page{size:letter portrait;margin:.25in}"; const old = document.title;
-      const prod = ctabN === 2; document.title = fileBase() + (prod ? " PRODUCTION ORDER" : " COMBINE PANELS SUMMARY");
-      const host = $(prod ? "cprod" : "csum"); const undo = [];
-      host.querySelectorAll(".pg").forEach(pg => {
-        undo.push([pg, pg.style.zoom, pg.style.pageBreakAfter]);
-        if (pg.offsetHeight > 0) { const z = Math.min(1.05, 985 / pg.offsetHeight, 760 / pg.offsetWidth); pg.style.zoom = String(z); pg.style.pageBreakAfter = "auto"; }
-      });
-      const restore = () => { undo.forEach(u => { u[0].style.zoom = u[1]; u[0].style.pageBreakAfter = u[2]; }); };
-      const done = () => { document.title = old; restore(); };
-      window.onafterprint = done; window.print(); setTimeout(restore, 1500); setTimeout(() => { document.title = old; }, 120000);
-    };
-    $("svc").onclick = () => {
-      const info = {}; INFO_KEYS.forEach(k => { info[k] = S.p[k]; });
-      saveJSON({ kind: "combine", p: info, c: S.c }, fileBase() + " Combine Panels.json", "Combine Panels");
-    };
-    $("ldc").onchange = openProject;
-    hookCombine = live; fix(); render(); return { fix, render, live };
-  })();
   fields("fs", SET); fields("fi", INF); rowsUI(); hint();
   // PDF export. Pick the sections and the format:
   //   - One multi-page PDF: every selected page together in a single file.
@@ -3528,7 +3081,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
   // mode opens that dialog once per page with the file name already filled in
   // (the page title is the default file name).
   const pdfDialog = $("pdf-dialog");
-  const pdfChecks = [$("pdf-inc-packing"), $("pdf-inc-material"), $("pdf-inc-doors"), $("pdf-inc-cutting"), $("pdf-inc-truck-plan"), $("pdf-inc-combine"), $("pdf-inc-production")];
+  const pdfChecks = [$("pdf-inc-packing"), $("pdf-inc-material"), $("pdf-inc-doors"), $("pdf-inc-cutting"), $("pdf-inc-truck-plan")];
   const pdfSeq = $("pdf-seq"); const closePdfDialog = () => { pdfDialog.classList.remove("open"); pdfDialog.setAttribute("aria-hidden", "true"); };
   $("pdfw").onclick = () => { pdfDialog.classList.add("open"); pdfDialog.setAttribute("aria-hidden", "false"); };
   pdfDialog.querySelectorAll("[data-pdf-close]").forEach(b => b.addEventListener("click", closePdfDialog));
@@ -3540,9 +3093,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
     { name: "Material Summary", get: () => ($("qres").style.display !== "none" && $("qsum").innerHTML.trim() ? $("qsum") : null) },
     { name: "Door Summary", get: () => ($("dres").style.display !== "none" && $("dsum").innerHTML.trim() ? $("dsum") : null) },
     { name: "Cutting List", get: () => cutHTML(S.p, S.rows, currentLogo()) },
-    { name: "Truck Plan", get: () => ($("res").style.display !== "none" && $("plan").innerHTML.trim() ? $("plan") : null) },
-    { name: "Combine Panels Summary", get: () => ($("cres").style.display !== "none" && $("csum").innerHTML.trim() ? $("csum") : null) },
-    { name: "Production Order", get: () => ($("cres").style.display !== "none" && $("cprod").innerHTML.trim() ? $("cprod") : null) }
+    { name: "Truck Plan", get: () => ($("res").style.display !== "none" && $("plan").innerHTML.trim() ? $("plan") : null) }
   ];
   // A fresh, detached copy of a section (works for DOM elements and for HTML strings such as the cutting list).
   const pdfClone = src => {
@@ -3686,7 +3237,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
 })();
 // Mobile print preview: scale the printed pages to fit the phone's portrait width (CSS reads --fit; desktop and print are untouched)
 (function () {
-  const mq = window.matchMedia("(max-width:760px)"), hosts = ["lists", "cut", "plan", "qsum", "dsum", "csum", "cprod"].map(id => document.getElementById(id)).filter(Boolean);
+  const mq = window.matchMedia("(max-width:760px)"), hosts = ["lists", "cut", "plan", "qsum", "dsum"].map(id => document.getElementById(id)).filter(Boolean);
   let raf = 0;
   const fit = () => {
     raf = 0;
