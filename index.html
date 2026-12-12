@@ -3946,7 +3946,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
   $a("adm").onclick = () => { dlg.hidden = false; gate(); };
   window.addEventListener("keydown", e => { if (e.key === "Escape" && !dlg.hidden) lock(); });
 })();
-// Mobile print preview: scale the printed pages to fit the phone's portrait width (CSS reads --fit; desktop and print are untouched)
+// Mobile print preview: scale the printed pages to fit the phone's portrait width (CSS reads -fit; desktop and print are untouched)
 (function () {
   const mq = window.matchMedia("(max-width:760px)"), hosts = ["lists", "cut", "plan", "qsum", "dsum", "csum", "cprod"].map(id => document.getElementById(id)).filter(Boolean);
   let raf = 0;
