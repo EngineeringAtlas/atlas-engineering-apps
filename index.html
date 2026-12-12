@@ -685,14 +685,13 @@ main .card > h3 > button, main .card > h3 > span[style*="display:flex"] { margin
     border:0!important; box-shadow:none!important; break-after:page; page-break-after:always;
   }
   #pdf-print-root .pg:last-child { break-after:auto; page-break-after:auto; }
+  /* Truck plan: same geometry as the standalone Truck Plan print (two trucks per portrait page; --pz / --ph are set by layoutTrucksForPrint) */
   #pdf-print-root .truck {
-    display:flex!important; flex-direction:row!important; align-items:flex-start!important; justify-content:center!important; width:100%!important;
-    max-width:100%!important; zoom:1!important; height:auto!important; min-height:0!important; margin:0 auto 12px!important; padding:0!important;
+    display:flex!important; align-items:center!important; justify-content:center!important; width:auto!important; max-width:none!important;
+    zoom:var(--pz, 0.4)!important; height:calc(var(--ph, 764px) / var(--pz, 0.4))!important; min-height:0!important; margin:0; padding:0!important;
     overflow:visible!important; box-sizing:border-box!important; break-inside:avoid; page-break-inside:avoid;
   }
-  #pdf-print-root .truck > div {
-    flex:0 0 auto!important; margin:0 auto!important; zoom:var(--pdf-truck-zoom, .55)!important; transform:none!important; box-sizing:border-box!important;
-  }
+  #pdf-print-root .truck > div { flex:none!important; margin:0!important; zoom:1!important; transform:none!important; box-sizing:border-box!important; }
   #pdf-print-root table { width:100%!important; max-width:100%!important; table-layout:fixed; }
   #pdf-print-root img { max-width:100%!important; }
 }
@@ -2490,16 +2489,11 @@ function cutPage(p, rows, logo, slabPage, thick) {
     $("t1").className = n === 1 ? "on" : ""; $("t2").className = n === 2 ? "on" : ""; if (n !== 2 && editingList) setListEditMode(false);
   };
   $("t1").onclick = () => tab(1); $("t2").onclick = () => tab(2); $("t3").onclick = () => tab(3);
-  $("pr").onclick = () => {
-    let ps = document.getElementById("pgs");
-    if (!ps) { ps = document.createElement("style"); ps.id = "pgs"; document.head.appendChild(ps); }
-    ps.textContent = "@page{size:letter portrait;margin:.25in}";
-    // Truck plan: two trucks per Letter page (landscape), each fitted to the full printable width
-    // and half the printable height (not to scale). The lanes are made taller to use the space, text is
-    // enlarged to keep a readable printed size, and every EMPTY SPACE block is kept wide enough to see.
-    // A lone last truck gets the whole page. Temporary inline styles are undone after printing.
-    const undo = []; const setStyle = (el, prop, val) => { undo.push([el, prop, el.style[prop]]); el.style[prop] = val; };
-    const trucks = Array.from(document.querySelectorAll(".truck"));
+  // Truck plan print layout, shared by the Truck Plan print button and the all-in-one PDF:
+  // two trucks per portrait Letter page, each fitted to the printable width and half the height.
+  // Temporary inline styles are recorded in `undo` so the caller can restore them.
+  const layoutTrucksForPrint = (trucks, undo) => {
+    const setStyle = (el, prop, val) => { undo.push([el, prop, el.style[prop]]); el.style[prop] = val; };
     trucks.forEach((t, i) => {
       const d = t.firstElementChild; const w = d.offsetWidth; if (!w) return; const PW = 760; const PH = 1000; const GAP = 80;
       const slot = Math.floor((PH - GAP) / 2);
@@ -2538,6 +2532,16 @@ function cutPage(p, rows, logo, slabPage, thick) {
         }
       });
     });
+  };
+  $("pr").onclick = () => {
+    let ps = document.getElementById("pgs");
+    if (!ps) { ps = document.createElement("style"); ps.id = "pgs"; document.head.appendChild(ps); }
+    ps.textContent = "@page{size:letter portrait;margin:.25in}";
+    // Truck plan: two trucks per Letter page (landscape), each fitted to the full printable width
+    // and half the printable height (not to scale). The lanes are made taller to use the space, text is
+    // enlarged to keep a readable printed size, and every EMPTY SPACE block is kept wide enough to see.
+    // A lone last truck gets the whole page. Temporary inline styles are undone after printing.
+    const undo = []; layoutTrucksForPrint(Array.from(document.querySelectorAll(".truck")), undo);
     const restore = () => { undo.splice(0).reverse().forEach(u => { u[0].style[u[1]] = u[2]; }); }; const old = document.title;
     document.title = fileBase() + ($("cut").style.display !== "none" ? " CUTTING LIST" : " TRUCK PLAN");
     window.onafterprint = () => { document.title = old; restore(); }; window.print(); setTimeout(() => { document.title = old; restore(); }, 1500);
@@ -3089,17 +3093,8 @@ function cutPage(p, rows, logo, slabPage, thick) {
   const PDF_PAGE_H = 1008; // printable height of a Letter page in CSS px (11in minus 2 x 0.25in margins)
   const pdfPages = node => {
     const sheets = [...node.querySelectorAll(".pg")]; if (sheets.length) return sheets; const trucks = [...node.querySelectorAll(".truck")];
-    if (!trucks.length) return [node]; const probe = document.createElement("div");
-    probe.style.cssText = "position:fixed;left:-12000px;top:0;width:8in;"; probe.appendChild(node); document.body.appendChild(probe);
-    const heights = trucks.map(t => {
-      const inner = t.firstElementChild; if (!inner) return t.offsetHeight + 12;
-      return inner.offsetHeight * Math.min(1, 720 / (inner.offsetWidth || 1000)) + 12;
-    });
-    document.body.removeChild(probe); const pages = []; let cur = null, used = 0;
-    trucks.forEach((t, k) => {
-      if (!cur || used + heights[k] > PDF_PAGE_H) { cur = document.createElement("div"); pages.push(cur); used = 0; }
-      cur.appendChild(t); used += heights[k];
-    });
+    if (!trucks.length) return [node]; const pages = [];
+    for (let k = 0; k < trucks.length; k += 2) { const pg = document.createElement("div"); pg.appendChild(trucks[k]); if (trucks[k + 1]) pg.appendChild(trucks[k + 1]); pages.push(pg); }
     return pages;
   };
   // Prints the given nodes (one print section each) with `title` as the document title,
@@ -3111,13 +3106,8 @@ function cutPage(p, rows, logo, slabPage, thick) {
       const section = document.createElement("section"); section.className = "pdf-print-section"; section.appendChild(n); root.appendChild(section);
     });
     document.body.appendChild(root);
-    // Keep the truck drawing readable while fitting the printable page width.
-    root.querySelectorAll(".truck").forEach(t => {
-      const inner = t.firstElementChild; const w = inner ? (inner.offsetWidth || 1000) : 1000;
-      // Scale the truck drawing itself, not its full-width wrapper. This keeps
-      // the left/right print margins symmetrical on every Letter page.
-      t.style.setProperty("--pdf-truck-zoom", String(Math.min(1, 720 / w)));
-    });
+    // Same truck plan layout as the standalone print (two trucks per page).
+    layoutTrucksForPrint([...root.querySelectorAll(".truck")], []);
     const oldTitle = document.title; document.title = title; document.body.classList.add("pdf-export"); let finished = false;
     const cleanup = () => {
       if (finished) return; finished = true; document.body.classList.remove("pdf-export"); if (root.parentNode) root.parentNode.removeChild(root);
