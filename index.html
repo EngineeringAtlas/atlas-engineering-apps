@@ -2391,7 +2391,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
           const arp = checks.find(x => x.dataset.pt === "ARP"); if (arp) arp.checked = false;
         }
         S.p.ptype = checks.filter(x => x.checked).map(x => x.dataset.pt).join(" & "); skinState(); hint();
-        $("pwv").textContent = "Panel width: " + panelWidths(S.p).map(w => Math.round(w * 1000) + "mm").join(" & "); save(); return;
+        $("pwv").textContent = "Panel width: " + panelWidths(S.p).map(w => Math.round(w * 1000) + "mm").join(" & "); rowsUI(); save(); return;
       }
       if (!t.dataset.k) return; if (t.dataset.k === "truckType") { applyTruckPreset(t.value); fields("fs", SET); hint(); save(); return; }
       S.p[t.dataset.k] = t.value; if (t.dataset.k === "prep" || t.dataset.k === "chk") { fields("fi", INF); save(); return; }
@@ -2475,10 +2475,16 @@ function cutPage(p, rows, logo, slabPage, thick) {
   function rowsUI() {
     // always keep one empty row at the bottom (auto-add row)
     const filled = r => r && (String(r.q ?? "").trim() !== "" || String(r.l ?? "").trim() !== "" || String(r.t ?? "").trim() !== "");
-    if (!S.rows.length || filled(S.rows[S.rows.length - 1])) S.rows.push({ q: "", l: "", t: "" }); $("rows").innerHTML = S.rows
+    if (!S.rows.length || filled(S.rows[S.rows.length - 1])) S.rows.push({ q: "", l: "", t: "" });
+    const _on = ptTokens(S.p.ptype);
+    const thOpts = _on.includes("ARP") ? ["25", "50"]
+      : _on.length === 1 && _on[0] === "APU" ? ["50 SLAB", "75 SLAB", "100 SLAB", "150 SLAB"]
+      : (_on.includes("AWP") || _on.includes("ACP")) ? (_on.includes("APU") ? ["50", "75", "100", "150", "50 SLAB", "75 SLAB", "100 SLAB", "150 SLAB"] : ["50", "75", "100", "150"])
+      : ["25", "50", "75", "100", "150", "25 SLAB", "50 SLAB", "75 SLAB", "100 SLAB", "150 SLAB"];
+    $("rows").innerHTML = S.rows
       .map((r, i) => `<tr><td class="rh" data-rh="${i}" title="Click to select the whole row">${i + 1}</td><td><input data-r="${i}" data-c="q" value="${esc(r.q)}"></td><td><input data-r="${i}" data-c="l" value="${esc(r.l)}"></td><td><input data-r="${i}" data-c="t" list="dlt" value="${esc(r.t)}"></td><td><button data-del="${i}" type="button" style="border:0">✕</button></td></tr>`)
       .join("") +
-      `<datalist id="dlt">${["25", "50", "75", "100", "150", "25 SLAB", "50 SLAB", "75 SLAB", "100 SLAB", "150 SLAB"].map(o => `<option value="${o}">`).join("")}</datalist>`;
+      `<datalist id="dlt">${thOpts.map(o => `<option value="${o}">`).join("")}</datalist>`;
     totals(); paintSel();
   }
   function totals() {
@@ -3565,11 +3571,13 @@ function cutPage(p, rows, logo, slabPage, thick) {
       const el = $("ctot"); if (el) el.textContent = "Total PCS: " + fmtQty(q) + "   |   Total LM: " + (lm / 1000).toFixed(2);
     }
     function specText() {
-      const hasARP = (S.c.types || []).includes("ARP");
       const cth = $("cth");
       if (cth) {
-        Array.from(cth.options).forEach(o => { o.disabled = hasARP && o.value !== "25" && o.value !== "50"; });
-        if (hasARP && !["25", "50"].includes(S.c.th)) { S.c.th = "25"; cth.value = "25"; }
+        const typesNow = S.c.types || [];
+        const apuOnly = typesNow.length === 1 && typesNow[0] === "APU";
+        const allowed = apuOnly ? ["50", "75", "100", "150"] : typesNow.includes("ARP") ? ["25", "50"] : ["25", "50", "75", "100", "150"];
+        if (!allowed.includes(S.c.th)) S.c.th = apuOnly ? "75" : "25";
+        cth.innerHTML = allowed.map(v => `<option value="${v}"${String(S.c.th) === v ? " selected" : ""}>${apuOnly ? v + " SLAB" : v}</option>`).join("");
       }
       const el = $("cspec");
       if (el) {
@@ -3586,11 +3594,15 @@ function cutPage(p, rows, logo, slabPage, thick) {
     }
     function renderRows() {
       const d = S.c; if (!d.rows.length || filled(d.rows[d.rows.length - 1])) d.rows.push(blank());
+      const _types = S.c.types || [];
+      const thOpts = _types.length === 1 && _types[0] === "APU" ? ["50 SLAB", "75 SLAB", "100 SLAB", "150 SLAB"]
+        : _types.includes("ARP") ? ["25", "50"]
+        : ["25", "50", "75", "100", "150", "25 SLAB", "50 SLAB", "75 SLAB", "100 SLAB", "150 SLAB"];
       $("crows").innerHTML = d.rows.map((r, i) =>
         `<tr><td class="rh" data-rh="${i}" title="Click to select the whole row">${i + 1}</td>` +
         K.map(k => `<td><input data-r="${i}" data-c="${k}"${k === "t" ? ' list="ctd"' : ""} value="${esc(r[k])}"></td>`).join("") +
         `<td><button data-del="${i}" type="button" style="border:0">×</button></td></tr>`).join("") +
-        `<datalist id="ctd">${["25", "50", "75", "100", "150", "25 SLAB", "50 SLAB", "75 SLAB", "100 SLAB", "150 SLAB"].map(o => `<option value="${o}">`).join("")}</datalist>`;
+        `<datalist id="ctd">${thOpts.map(o => `<option value="${o}">`).join("")}</datalist>`;
       totals(); paintSel();
     }
     function render() { renderSettings(); renderRows(); live(); }
@@ -3708,7 +3720,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
         if (cb.checked && cb.dataset.cpt === "ARP") document.querySelectorAll('[data-cpt]:not([data-cpt="ARP"])').forEach(x => { x.checked = false; });
         if (cb.checked && cb.dataset.cpt !== "ARP") { const arp = document.querySelector('[data-cpt="ARP"]'); if (arp) arp.checked = false; }
         S.c.types = ["AWP", "ACP", "ARP", "APU"].filter(t => document.querySelector(`[data-cpt="${t}"]`).checked);
-        renderSettings(); live();
+        renderSettings(); renderRows(); live();
       };
     });
     // ---- output: Combine Panels Summary / Production Order, like the Truck plan result tabs ----
