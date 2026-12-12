@@ -2502,7 +2502,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
     const trucks = Array.from(document.querySelectorAll(".truck"));
     trucks.forEach((t, i) => {
       const d = t.firstElementChild; const w = d.offsetWidth; if (!w) return; const PW = 760; const PH = 1000; const GAP = 80;
-      const hasPartner = i % 2 === 1 || i + 1 < trucks.length; const slot = hasPartner ? Math.floor((PH - GAP) / 2) : PH;
+     const hasPartner = i % 2 === 1 || i + 1 < trucks.length; const slot = hasPartner ? Math.floor((PH - GAP) / 2) : PH;
       const z = Math.min(PW / w, 2); t.style.setProperty("--pz", String(z)); t.style.setProperty("--ph", slot + "px");
       if (i % 2 === 1 && i < trucks.length - 1) setStyle(t, "pageBreakAfter", "always");
       if (i % 2 === 0 && i + 1 < trucks.length) setStyle(t, "marginBottom", (GAP / z) + "px"); const px = size => Math.min(size / z, 26);
