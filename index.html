@@ -3107,7 +3107,9 @@ function cutPage(p, rows, logo, slabPage, thick) {
     });
     document.body.appendChild(root);
     // Same truck plan layout as the standalone print (two trucks per page).
-    layoutTrucksForPrint([...root.querySelectorAll(".truck")], []);
+    const printTrucks = [...root.querySelectorAll(".truck")]; layoutTrucksForPrint(printTrucks, []);
+    // the live #plan box has a 10px top margin that the standalone print removes; without this the 2nd truck spills onto a new page
+    new Set(printTrucks.map(t => t.parentElement)).forEach(el => { if (el) el.style.marginTop = "0px"; });
     const oldTitle = document.title; document.title = title; document.body.classList.add("pdf-export"); let finished = false;
     const cleanup = () => {
       if (finished) return; finished = true; document.body.classList.remove("pdf-export"); if (root.parentNode) root.parentNode.removeChild(root);
