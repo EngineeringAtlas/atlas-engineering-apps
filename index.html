@@ -2491,9 +2491,9 @@ function cutPage(p, rows, logo, slabPage, thick) {
   };
   $("t1").onclick = () => tab(1); $("t2").onclick = () => tab(2); $("t3").onclick = () => tab(3);
   $("pr").onclick = () => {
-    const plan = $("plan").style.display !== "none"; let ps = document.getElementById("pgs");
+    let ps = document.getElementById("pgs");
     if (!ps) { ps = document.createElement("style"); ps.id = "pgs"; document.head.appendChild(ps); }
-    ps.textContent = "@page{size:letter " + (plan ? "landscape" : "portrait") + ";margin:.25in}";
+    ps.textContent = "@page{size:letter portrait;margin:.25in}";
     // Truck plan: two trucks per Letter page (landscape), each fitted to the full printable width
     // and half the printable height (not to scale). The lanes are made taller to use the space, text is
     // enlarged to keep a readable printed size, and every EMPTY SPACE block is kept wide enough to see.
@@ -2501,7 +2501,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
     const undo = []; const setStyle = (el, prop, val) => { undo.push([el, prop, el.style[prop]]); el.style[prop] = val; };
     const trucks = Array.from(document.querySelectorAll(".truck"));
     trucks.forEach((t, i) => {
-      const d = t.firstElementChild; const w = d.offsetWidth; if (!w) return; const PW = 1000; const PH = 764; const GAP = 80;
+      const d = t.firstElementChild; const w = d.offsetWidth; if (!w) return; const PW = 760; const PH = 1000; const GAP = 80;
       const hasPartner = i % 2 === 1 || i + 1 < trucks.length; const slot = hasPartner ? Math.floor((PH - GAP) / 2) : PH;
       const z = Math.min(PW / w, 2); t.style.setProperty("--pz", String(z)); t.style.setProperty("--ph", slot + "px");
       if (i % 2 === 1 && i < trucks.length - 1) setStyle(t, "pageBreakAfter", "always");
