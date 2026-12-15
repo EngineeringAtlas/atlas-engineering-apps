@@ -3561,11 +3561,13 @@ function cutPage(p, rows, logo, slabPage, thick) {
       `<div class="il${big ? " big" : ""}"><b>${a}</b><span${a ? "" : ' style="border:0"'}>${esc(b ?? "")}</span><b class="r">${c}</b><span${!c ? ' style="border:0"' : col ? ` style="color:${col};font-weight:700"` : ""}>${esc(e ?? "")}</span></div>`;
     const cell = (t, st) => `<div style="height:auto;min-height:25px;line-height:1.35;padding:4px 6px;overflow:visible;${st || ""}">${t}</div>`;
     const pageHead = (title, th, cat) =>
+      `<div class="cp-head">` +
       (DEFAULT_LOGO ? `<img class="logo" style="height:${LOGO_PX}px" src="${DEFAULT_LOGO}">` : "") +
       `<div class="plt">${title}</div>` +
       il("Customer:", S.p.customer, "Date:", formatCutDate(S.p.date), null, true) +
       il("Project:", S.p.project, "", "", null, true) +
       il("Location:", S.p.location, "", "", null, true) +
+      `</div>` +
       `<div style="text-align:center;font-weight:700;font-size:13px;margin:8px 0 2px">${esc(specTitle(th, cat))}</div>` +
       il("Thickness:", fmtMm(th) + "mm", "Panel width:", fmtWidthM(catWidthM(cat)), null, true) +
       `<div style="height:8px"></div>`;
@@ -3632,6 +3634,46 @@ function cutPage(p, rows, logo, slabPage, thick) {
       }).join("");
     }
     const live = () => { if ($("cres").style.display !== "none") { $("csum").innerHTML = sumHTML(); $("cprod").innerHTML = prodHTML(); } };
+    // Printed pagination: the full company header (.cp-head) shows only on the first summary section
+    // of each printed page. Sections starting mid-page omit it (thickness info, tables and totals stay);
+    // a section starting a new page gets the header again. Measured from actual section heights at
+    // print time (Letter printable height at .25in margins), never from a fixed section count.
+    let _hdrUndo = null;
+    function applyPageHeaders(container) {
+      const secs = Array.from(container.querySelectorAll(".pg.cp-pg"));
+      if (!secs.length) return () => {};
+      const undo = []; const PAGE_H = 1008;
+      let used = 0;
+      const inPrintRoot = container.id === "pdf-print-root";
+      secs.forEach(sec => {
+        const head = sec.querySelector(":scope > .cp-head");
+        if (!head) return;
+        // Sections only share a printed page when they flow: in the whole-project print root
+        // (.cp-pg break-after:auto) or via the individual Print button (inline break auto).
+        // Otherwise each section starts its own page and keeps its header.
+        if (!inPrintRoot && sec.style.pageBreakAfter !== "auto") { used = 0; return; }
+        head.style.display = "none";
+        const hNo = sec.offsetHeight;
+        head.style.display = "";
+        const hWith = sec.offsetHeight;
+        if (used > 0 && used + hNo <= PAGE_H) {
+          undo.push([head, head.style.display]);
+          head.style.display = "none";
+          used += hNo;
+        } else {
+          used = hWith % PAGE_H;
+        }
+      });
+      return () => { undo.forEach(u => { u[0].style.display = u[1]; }); };
+    }
+    window.addEventListener("beforeprint", () => {
+      if (_hdrUndo) _hdrUndo();
+      const undos = [];
+      const csum = $("csum"); if (csum) undos.push(applyPageHeaders(csum));
+      const root = document.getElementById("pdf-print-root"); if (root) undos.push(applyPageHeaders(root));
+      _hdrUndo = () => undos.forEach(u => u());
+    });
+    window.addEventListener("afterprint", () => { if (_hdrUndo) { _hdrUndo(); _hdrUndo = null; } });
     // ---- panel rows (same behaviour as the Panels table of the truck plan) ----
     function totals() {
       let q = 0, lm = 0;
