@@ -3210,11 +3210,10 @@ function cutPage(p, rows, logo, slabPage, thick) {
   })();
   // COMBINE PANELS - combine panel lengths into combined lengths for production.
   // Rows combine like types only: AWP/ACP together, ARP (25/50mm), and APU/slab (rows marked SLAB/APU in
-  // Thickness, or APU selected). Within a type, panels of the same length are grouped together (combine
-  // length = panel length x pcs per set; different lengths stay in separate groups). Bin sizes within each
-  // length group are calculated dynamically from the input pieces with utilization as the primary objective
-  // (fewest panels / fewest outside the preferred range); no lengths or patterns are hardcoded. APU caps:
-  // 150mm: 11.85m, 100mm: 8m, 75/50mm: 6m; AWP/ACP and ARP: 2.5-13m, preferring 4-7m.
+  // Thickness, or APU selected). All combinations are calculated dynamically from the input pieces with
+  // utilization as the primary objective; grouping same-length pieces together is only a secondary
+  // tie-breaker, never forced. APU rows pack under the thickness maximum (150mm: 11.85m, 100mm: 8m,
+  // 75/50mm: 6m); AWP/ACP and ARP rows must be 2.5-13m, preferring 4-7m.
   // QUANTITY/SET is how many combined panels have that pattern, NO OF PCS (PER SET) is the pieces of each
   // length in one combined panel, and LINEAR METER is qty x length / 1000. Every input piece is used once.
   const Cp = (() => {
@@ -3275,10 +3274,10 @@ function cutPage(p, rows, logo, slabPage, thick) {
       return "ok";
     }
     // Exact partition search (used when the count state space is small enough): finds the best set of
-    // combined panels for one type + thickness + length group (same-length panels only), using every
-    // piece exactly once. Primary objective is utilization: fewest invalid panels, then (slab) fewest
-    // panels / (ceiling) fewest panels outside the preferred 4-7m range, then fewest panels; fuller
-    // panels are the remaining tie-breaker.
+    // combined panels for one type + thickness group, using every piece exactly once.
+    // Primary objective is utilization: fewest invalid panels, then (slab) fewest panels / (ceiling)
+    // fewest panels outside the preferred 4-7m range, then fewest panels. Same-length grouping, varied
+    // lengths and fullest panels are only later tie-breakers - never forced over utilization.
     function exactBins(lens, counts, lim) {
       const n = lens.length;
       if (counts.reduce((p, c) => p * (c + 1), 1) > 60000) return null;
@@ -3433,7 +3432,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
       });
       const byGroup = {};
       valid.forEach(r => {
-        const gk = r.cat + "|" + r.th + "|" + r.l;
+        const gk = r.cat + "|" + r.th;
         const g = byGroup[gk] || (byGroup[gk] = { cat: r.cat, th: r.th, byLen: {} });
         g.byLen[r.l] = (g.byLen[r.l] || 0) + r.q;
       });
@@ -3967,4 +3966,3 @@ function cutPage(p, rows, logo, slabPage, thick) {
 </script>
 </body>
 </html>
-
