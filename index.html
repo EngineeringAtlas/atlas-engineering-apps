@@ -290,7 +290,7 @@ body.dark .sum b { color:#c5cbd2; }
 .err { border-radius:9px; }
 #res > .bar { padding:7px; background:var(--card-bg); border:1px solid var(--border); border-radius:11px; }
 #res > .bar button { padding:9px 14px; }
-#res > .bar button.on { background:var(--accent); color:var(--accent-text); border-color:var(--accent); }
+#res > .bar button.on { background:#ffa500; color:#201503; border-color:#ffa500; }
 #plan, #lists, #cut, #qsum { min-width:0; }
 #qt .card { margin-bottom:16px; }
 #qt .bar button { padding:9px 14px; }
@@ -828,7 +828,8 @@ body.cm #fi label:has([data-k="po"]) {
   }
   #cpt .card > h3::before { content: ""; width: 4px; height: 16px; border-radius: 4px; flex: none; background: linear-gradient(180deg, var(--accent), #1fa371); }
   #cres > .bar { padding: 7px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 11px; box-shadow: var(--sh-sm); }
-  #cres > .bar button.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  #cres > .bar button.on { background: #ffa500; color: #201503; border-color: #ffa500; }
+  #csame.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 700; }
   body:not(.dark) #cres > .bar {
     --card-bg: #292e39; --text: #eef0f4; --muted: #b3bac6; --border: #3d4452; --line: #3d4452;
     --btn-bg: #343a47; --btn-hover: #3f4655; background: var(--card-bg); color: var(--text);
@@ -1057,6 +1058,7 @@ body.cm #fi label:has([data-k="po"]) {
         <label>Panel thickness (mm)<select id="cth"><option value="25">25</option><option value="50">50</option><option value="75" selected>75</option><option value="100">100</option><option value="150">150</option></select></label>
         <div class="pt">Specification<span id="cspec" style="color:var(--text);font-weight:700">APU 75 mm THICKNESS</span></div>
         <div class="pt" style="grid-column:1/-1">Panel type<div class="cb"><label class="ck"><input type="checkbox" data-cpt="AWP" value="AWP">AWP</label><label class="ck"><input type="checkbox" data-cpt="ACP" value="ACP">ACP</label><label class="ck"><input type="checkbox" data-cpt="ARP" value="ARP">ARP</label><label class="ck"><input type="checkbox" data-cpt="APU" value="APU" checked>APU</label></div></div>
+        <div class="pt" style="grid-column:1/-1">Grouping<div class="cb"><button id="csame" type="button" title="Group panels with the same length together">Same Length</button></div></div>
       </div>
     </div>
     <div class="card np">
@@ -3210,16 +3212,18 @@ function cutPage(p, rows, logo, slabPage, thick) {
   })();
   // COMBINE PANELS - combine panel lengths into combined lengths for production.
   // Rows combine like types only: AWP/ACP together, ARP (25/50mm), and APU/slab (rows marked SLAB/APU in
-  // Thickness, or APU selected). All combinations are calculated dynamically from the input pieces with
-  // utilization as the primary objective; grouping same-length pieces together is only a secondary
-  // tie-breaker, never forced. APU rows pack under the thickness maximum (150mm: 11.85m, 100mm: 8m,
-  // 75/50mm: 6m); AWP/ACP and ARP rows must be 2.5-13m, preferring 4-7m.
+  // Thickness, or APU selected). Optional Same Length grouping (settings toggle) instead groups identical
+  // lengths separately. All combinations are calculated dynamically from the input pieces (no hardcoded
+  // lengths or patterns): utilization is the primary objective (fewest invalid panels, then fewest panels /
+  // fewest outside the preferred range), then fewest distinct combine lengths, with same-length grouping
+  // and fuller panels as later tie-breakers. APU caps: 150mm: 11.85m, 100mm: 8m,
+  // 75/50mm: 6m; AWP/ACP and ARP: 2.5-13m, preferring 4-7m.
   // QUANTITY/SET is how many combined panels have that pattern, NO OF PCS (PER SET) is the pieces of each
   // length in one combined panel, and LINEAR METER is qty x length / 1000. Every input piece is used once.
   const Cp = (() => {
     const K = ["q", "l", "t"];
     const blank = () => ({ q: "", l: "", t: "" });
-    const fresh = () => ({ th: "75", types: ["APU"], rows: [blank()] });
+    const fresh = () => ({ th: "75", types: ["APU"], sameLen: false, rows: [blank()] });
     const filled = r => K.some(k => String(r[k] ?? "").trim() !== "");
     const THICKNESSES = ["25", "50", "75", "100", "150"];
     function fix() {
@@ -3231,6 +3235,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
       S.c = {
         th: THICKNESSES.includes(String(c.th)) ? String(c.th) : "75",
         types,
+        sameLen: c.sameLen === true,
         rows: Array.isArray(c.rows) && c.rows.length ? c.rows.map(r => ({ q: String(r.q ?? ""), l: String(r.l ?? ""), t: String(r.t ?? "") })) : [blank()]
       };
     }
@@ -3276,8 +3281,9 @@ function cutPage(p, rows, logo, slabPage, thick) {
     // Exact partition search (used when the count state space is small enough): finds the best set of
     // combined panels for one type + thickness group, using every piece exactly once.
     // Primary objective is utilization: fewest invalid panels, then (slab) fewest panels / (ceiling)
-    // fewest panels outside the preferred 4-7m range, then fewest panels. Same-length grouping, varied
-    // lengths and fullest panels are only later tie-breakers - never forced over utilization.
+    // fewest panels outside the preferred 4-7m range, then fewest panels. A second phase then looks,
+    // within that same utilization optimum, for a partition with fewer distinct combine lengths;
+    // same-length grouping and fuller panels are only later tie-breakers.
     function exactBins(lens, counts, lim) {
       const n = lens.length;
       if (counts.reduce((p, c) => p * (c + 1), 1) > 60000) return null;
@@ -3293,7 +3299,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
         }
         if (a.distinctSum !== b.distinctSum) return a.distinctSum > b.distinctSum;
         if (a.sameLen !== b.sameLen) return a.sameLen > b.sameLen;
-        if (a.sumSq !== b.sumSq) return a.sumSq > b.sumSq;
+        if (a.sumSq !== b.sumSq) return a.sumSq < b.sumSq;
         return a.minSum > b.minSum;
       };
       function solve(rem) {
@@ -3346,9 +3352,74 @@ function cutPage(p, rows, logo, slabPage, thick) {
         return best;
       }
       try { solve(counts.slice()); } catch (e) { return null; }
-      const bins = []; let state = counts.slice();
+      let bins = []; let state = counts.slice();
       let cur = memo.get(state.join(","));
       while (cur && cur.choice) { bins.push(cur.choice.slice()); state = cur.next; cur = memo.get(state.join(",")); }
+      // Phase 2: within the utilization optimum above (same invalid/outside/panel count), try to find a
+      // partition using fewer distinct combine lengths. Candidates already using a chosen length come
+      // first, then preferred/fullest lengths. Falls back to the Phase 1 result if the budget runs out.
+      const rootScore = memo.get(counts.join(","));
+      if (bins.length && rootScore) {
+        const sumOf = b => b.reduce((s, c, i) => s + c * lens[i], 0);
+        const bestDistinct = new Set(bins.map(sumOf)).size;
+        if (bestDistinct > 1) {
+          let dfsNodes = 0; const DFS_BUDGET = 250000; let foundBins = null;
+          for (let K = 1; K < bestDistinct && !foundBins; K++) {
+            const dead = new Set();
+            const dfs = (rem, used, invU, outU, binsU, chosen) => {
+              if (rem.every(c => c === 0)) return chosen.slice();
+              if (++dfsNodes > DFS_BUDGET) return null;
+              const suf = solve(rem);
+              if (!suf) return null;
+              if (invU + suf.invalid > rootScore.invalid) return null;
+              if (!lim.slab && outU + suf.outside > rootScore.outside) return null;
+              if (binsU + suf.bins > rootScore.bins) return null;
+              const key2 = rem.join(",") + "|" + [...used].sort((a, b) => a - b).join(",") + "|" + invU + "|" + outU + "|" + binsU;
+              if (dead.has(key2)) return null;
+              dead.add(key2);
+              const first2 = rem.findIndex(c => c > 0);
+              const cand2 = new Array(n).fill(0); const cands = [];
+              const rec2 = (pos, sum) => {
+                if (pos === n) { if (sum > 0) cands.push({ counts: cand2.slice(), sum }); return; }
+                for (let c = rem[pos]; c >= 0; c--) {
+                  if (pos === first2) { if (c === 0) continue; if (lens[pos] > lim.maxMm && c !== 1) continue; }
+                  const ns = sum + c * lens[pos];
+                  const oversizeSingle = pos === first2 && sum === 0 && c === 1 && lens[pos] > lim.maxMm;
+                  if (ns > lim.maxMm && !oversizeSingle) continue;
+                  cand2[pos] = c; rec2(pos + 1, ns); cand2[pos] = 0;
+                }
+              };
+              rec2(first2, 0);
+              const rankOf = s => { const k = binKind(s, lim); return k === "pref" ? 2 : k === "ok" ? 1 : 0; };
+              cands.sort((a, b) => {
+                const ua = used.has(a.sum) ? 0 : 1, ub = used.has(b.sum) ? 0 : 1;
+                if (ua !== ub) return ua - ub;
+                if (rankOf(a.sum) !== rankOf(b.sum)) return rankOf(b.sum) - rankOf(a.sum);
+                return b.sum - a.sum;
+              });
+              for (const cd of cands) {
+                const kind = binKind(cd.sum, lim);
+                const ninv = invU + (kind === "invalid" ? 1 : 0);
+                const nout = outU + (!lim.slab && kind === "ok" ? 1 : 0);
+                if (ninv > rootScore.invalid) continue;
+                if (!lim.slab && nout > rootScore.outside) continue;
+                if (binsU + 1 > rootScore.bins) continue;
+                const nused = new Set(used); nused.add(cd.sum);
+                if (nused.size > K) continue;
+                chosen.push(cd.counts);
+                const r = dfs(rem.map((c, i) => c - cd.counts[i]), nused, ninv, nout, binsU + 1, chosen);
+                chosen.pop();
+                if (r) return r;
+                if (dfsNodes > DFS_BUDGET) return null;
+              }
+              return null;
+            };
+            foundBins = dfs(counts.slice(), new Set(), 0, 0, 0, []);
+            if (dfsNodes > DFS_BUDGET) break;
+          }
+          if (foundBins) bins = foundBins;
+        }
+      }
       return bins.length ? bins : null;
     }
     // Greedy fallback for large inputs: fill one combined panel at a time with the best-scoring subset.
@@ -3432,7 +3503,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
       });
       const byGroup = {};
       valid.forEach(r => {
-        const gk = r.cat + "|" + r.th;
+        const gk = S.c.sameLen ? r.cat + "|" + r.th + "|" + r.l : r.cat + "|" + r.th;
         const g = byGroup[gk] || (byGroup[gk] = { cat: r.cat, th: r.th, byLen: {} });
         g.byLen[r.l] = (g.byLen[r.l] || 0) + r.q;
       });
@@ -3582,11 +3653,12 @@ function cutPage(p, rows, logo, slabPage, thick) {
         el.textContent = (types.length ? types.join(" & ") : "AWP / ACP") + " " + fmtMm(S.c.th) + " mm THICKNESS";
       }
       const hint = $("chint");
-      if (hint) hint.textContent = "Like types are combined together (AWP/ACP, ARP, and APU/slab rows marked SLAB in Thickness).";
+      if (hint) hint.textContent = "Like types are combined together (AWP/ACP, ARP, and APU/slab rows marked SLAB in Thickness)." + (S.c.sameLen ? " Same-length panels are grouped together." : "");
     }
     function renderSettings() {
       if ($("cth")) $("cth").value = S.c.th;
       document.querySelectorAll("[data-cpt]").forEach(cb => { cb.checked = (S.c.types || []).includes(cb.dataset.cpt); });
+      const sb = $("csame"); if (sb) sb.classList.toggle("on", !!S.c.sameLen);
       specText();
     }
     function renderRows() {
@@ -3713,6 +3785,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
       renderSettings(); renderRows(); live();
     };
     $("cth").onchange = e => { S.c.th = e.target.value; specText(); live(); };
+    $("csame").onclick = () => { S.c.sameLen = !S.c.sameLen; renderSettings(); live(); };
     document.querySelectorAll("[data-cpt]").forEach(cb => {
       cb.onchange = () => {
         if (cb.checked && cb.dataset.cpt === "ARP") document.querySelectorAll('[data-cpt]:not([data-cpt="ARP"])').forEach(x => { x.checked = false; });
@@ -3966,3 +4039,4 @@ function cutPage(p, rows, logo, slabPage, thick) {
 </script>
 </body>
 </html>
+
