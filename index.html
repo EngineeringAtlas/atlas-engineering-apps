@@ -688,6 +688,7 @@ main .card > h3 > button, main .card > h3 > span[style*="display:flex"] { margin
   /* Combine Panels summary sheets: same compact geometry as the standalone Combine Panels print, so the
      thickness sheets follow each other instead of being forced onto separate full pages. */
   #pdf-print-root .pg.cp-pg { min-height:0!important; zoom:1!important; margin:0 auto!important; break-after:auto!important; page-break-after:auto!important; }
+  #pdf-print-root .cp-foot table { width:372px!important; }
   /* Truck plan: same geometry as the standalone Truck Plan print (two trucks per portrait page; --pz / --ph are set by layoutTrucksForPrint) */
   #pdf-print-root .truck {
     display:flex!important; align-items:center!important; justify-content:center!important; width:auto!important; max-width:none!important;
@@ -837,6 +838,10 @@ body.cm #fi label:has([data-k="po"]) {
   #csum table { border-radius: 0; }
   #cprod .pg { box-shadow: var(--sh-md); border-radius: 6px; transition: box-shadow .3s ease; }
 }
+/* Combine-length mini table beside the totals (all media, incl. printed whole-project PDF clones) */
+.cp-foot { display: flex; gap: 0; align-items: flex-start; margin-top: 8px; }
+.cp-foot table { width: 372px; flex: none; }
+.cp-foot .il { grid-template-columns: 50px 1fr 108px 112px; }
 @media screen and (max-width:760px) {
   .app-header .mode-switch { grid-template-columns: repeat(4, minmax(0,1fr)); }
   .app-header #m4::before { content: "▥"; }
@@ -3205,9 +3210,10 @@ function cutPage(p, rows, logo, slabPage, thick) {
   })();
   // COMBINE PANELS - combine panel lengths into combined lengths for production.
   // Rows combine like types only: AWP/ACP together, ARP (25/50mm), and APU/slab (rows marked SLAB/APU in
-  // Thickness, or APU selected). APU rows are packed as full as possible under the thickness maximum
-  // (150mm: 11.85m, 100mm: 8m, 75/50mm: 6m); AWP/ACP and ARP rows combine one length at a time, must be
-  // 2.5-13m, and target the preferred 4-7m range (see ceilingBins).
+  // Thickness, or APU selected). All combinations are calculated dynamically from the input pieces with
+  // utilization as the primary objective; grouping same-length pieces together is only a secondary
+  // tie-breaker, never forced. APU rows pack under the thickness maximum (150mm: 11.85m, 100mm: 8m,
+  // 75/50mm: 6m); AWP/ACP and ARP rows must be 2.5-13m, preferring 4-7m.
   // QUANTITY/SET is how many combined panels have that pattern, NO OF PCS (PER SET) is the pieces of each
   // length in one combined panel, and LINEAR METER is qty x length / 1000. Every input piece is used once.
   const Cp = (() => {
@@ -3268,9 +3274,10 @@ function cutPage(p, rows, logo, slabPage, thick) {
       return "ok";
     }
     // Exact partition search (used when the count state space is small enough): finds the best set of
-    // combined panels for one Set + thickness group, using every piece exactly once.
-    // Slab: fewest panels, then most varied / fullest panels. Ceiling: fewest invalid panels, then
-    // most panels in the preferred 4-7 m range, then fewest panels outside that range.
+    // combined panels for one type + thickness group, using every piece exactly once.
+    // Primary objective is utilization: fewest invalid panels, then (slab) fewest panels / (ceiling)
+    // fewest panels outside the preferred 4-7m range, then fewest panels. Same-length grouping, varied
+    // lengths and fullest panels are only later tie-breakers - never forced over utilization.
     function exactBins(lens, counts, lim) {
       const n = lens.length;
       if (counts.reduce((p, c) => p * (c + 1), 1) > 60000) return null;
@@ -3281,11 +3288,11 @@ function cutPage(p, rows, logo, slabPage, thick) {
         if (a.invalid !== b.invalid) return a.invalid < b.invalid;
         if (lim.slab) { if (a.bins !== b.bins) return a.bins < b.bins; }
         else {
-          if (a.pref !== b.pref) return a.pref > b.pref;
           if (a.outside !== b.outside) return a.outside < b.outside;
           if (a.bins !== b.bins) return a.bins < b.bins;
         }
         if (a.distinctSum !== b.distinctSum) return a.distinctSum > b.distinctSum;
+        if (a.sameLen !== b.sameLen) return a.sameLen > b.sameLen;
         if (a.sumSq !== b.sumSq) return a.sumSq > b.sumSq;
         return a.minSum > b.minSum;
       };
@@ -3293,7 +3300,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
         const key = rem.join(",");
         if (memo.has(key)) return memo.get(key);
         if (rem.every(c => c === 0)) {
-          const z = { invalid: 0, pref: 0, outside: 0, bins: 0, minSum: Infinity, distinctSum: 0, sumSq: 0, choice: null, next: null };
+          const z = { invalid: 0, pref: 0, outside: 0, bins: 0, minSum: Infinity, distinctSum: 0, sameLen: 0, sumSq: 0, choice: null, next: null };
           memo.set(key, z); return z;
         }
         let best = null;
@@ -3311,6 +3318,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
             bins: 1 + suf.bins,
             minSum: Math.min(sum, suf.minSum),
             distinctSum: cand.filter(c => c > 0).length + suf.distinctSum,
+            sameLen: cand.reduce((s, c) => s + c * (c - 1) / 2, 0) + suf.sameLen,
             sumSq: sum * sum + suf.sumSq,
             choice: cand.slice(), next
           };
@@ -3351,14 +3359,15 @@ function cutPage(p, rows, logo, slabPage, thick) {
       const totalRem = rem.reduce((s, c, i) => s + c * lens[i], 0);
       const scoreOf = (cand, sum) => {
         const distinct = cand.filter(c => c > 0).length;
+        const pairs = cand.reduce((s, c) => s + c * (c - 1) / 2, 0);
         let weighted = 0; cand.forEach((c, i) => { weighted += c * (n - i); });
-        if (lim.slab) return [sum, distinct, weighted];
+        if (lim.slab) return [sum, distinct, pairs, weighted];
         const kind = binKind(sum, lim);
         const rank = kind === "pref" ? 2 : kind === "ok" ? 1 : 0;
         const remAfter = totalRem - sum;
         const risk = remAfter > 0 && remAfter < lim.minMm ? 1 : 0;
         const dist = sum < lim.prefLow ? lim.prefLow - sum : sum > lim.prefHigh ? sum - lim.prefHigh : 0;
-        return [rank, -risk, -dist, distinct, weighted];
+        return [rank, -risk, -dist, distinct, pairs, weighted];
       };
       const betterArr = (a, b) => {
         if (!b) return true;
@@ -3403,22 +3412,6 @@ function cutPage(p, rows, logo, slabPage, thick) {
       }
       return bins;
     }
-    // Ceiling combining is per length (pieces of one length only): pcs per set targets the middle of the
-    // preferred 4-7m range (e.g. 9 x 600mm = 5.4m, 3 x 1800mm = 5.4m). Leftover pieces form the last panel,
-    // unless there are only a few of them and their panel would be under 4m, in which case they are added
-    // to one full panel (e.g. 2 leftover x 1800mm -> one panel of 5 x 1800mm = 9m).
-    function ceilingBins(len, qty) {
-      let b = Math.max(1, Math.round(5500 / len));
-      if (b * len < 2500) b = Math.ceil(2500 / len);
-      if (b * len > 13000) b = Math.max(1, Math.floor(13000 / len));
-      const full = Math.floor(qty / b); const r = qty - full * b;
-      const merged = r > 0 && full > 0 && r * len < 4000 && r < 5 && (b + r) * len <= 13000;
-      const bins = [];
-      for (let i = 0; i < full; i++) bins.push([merged && i === 0 ? b + r : b]);
-      if (r > 0 && !merged) bins.push([r]);
-      if (!bins.length) bins.push([qty]);
-      return bins;
-    }
     function calc() {
       const valid = []; let invalid = 0;
       S.c.rows.forEach(r => {
@@ -3439,7 +3432,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
       });
       const byGroup = {};
       valid.forEach(r => {
-        const gk = r.cat === "APU" ? r.cat + "|" + r.th : r.cat + "|" + r.th + "|" + r.l;
+        const gk = r.cat + "|" + r.th;
         const g = byGroup[gk] || (byGroup[gk] = { cat: r.cat, th: r.th, byLen: {} });
         g.byLen[r.l] = (g.byLen[r.l] || 0) + r.q;
       });
@@ -3450,7 +3443,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
         const counts = lens.map(l => Math.max(0, Math.round(g.byLen[l])));
         if (!counts.some(c => c > 0)) return;
         const lim = combineLimits(g.th, g.cat);
-        const bins = lim.slab ? (exactBins(lens, counts, lim) || greedyBins(lens, counts, lim)) : ceilingBins(lens[0], counts[0]);
+        const bins = exactBins(lens, counts, lim) || greedyBins(lens, counts, lim);
         const byPattern = {};
         bins.forEach(b => {
           const pk = b.join("|");
@@ -3539,10 +3532,14 @@ function cutPage(p, rows, logo, slabPage, thick) {
           `<td style="${tdStyle}"><b>${tlm.toFixed(3)}</b></td>` +
           `<td style="${tdStyle}"></td></tr>`;
         h += `</tbody></table>`;
-        return `<section class="pg cp-pg" style="min-height:0">` + pageHead("COMBINE PANELS SUMMARY", th, cat) + h +
+        const foot = `<div class="cp-foot"><table style="border-collapse:collapse;table-layout:fixed;font-size:12px;border-radius:0"><thead><tr><th style="${thStyle}">COMBINE LENGTH</th></tr></thead><tbody>` +
+          gs.map(g => `<tr><td style="${tdStyle};font-weight:700">${fmtM(g.combineMm)} × ${fmtWidthM(catWidthM(g.cat))} × ${fmtMm(th)}mm = ${fmtQty(g.qtyPerSet)} PCS.</td></tr>`).join("") +
+          `</tbody></table><div style="flex:1">` +
           il("", "", "Total PCS:", fmtQty(tp) + " pcs.", "#CC0000") +
           il("", "", "Total Linear Meter:", tlm.toFixed(3) + " lm", "#CC0000") +
           il("", "", "Total Cuts:", fmtQty(tc), "#CC0000") +
+          `</div></div>`;
+        return `<section class="pg cp-pg" style="min-height:0">` + pageHead("COMBINE PANELS SUMMARY", th, cat) + h + foot +
           `</section>`;
       }).join("");
       return note + pages;
