@@ -4055,7 +4055,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
       });
       return { rooms, types: TYPES.filter(t => used.has(t)), ths: THS.filter(t => ths.has(t)).reverse() };
     }
-    const part = (th, txt, sz) => { const c = STY[th] || STY[""]; return `<div style="background:${c[0]};border:2px solid ${c[1]};color:${c[2]};font-weight:700;padding:${sz ? 7 : 6}px 4px;text-align:center;font-size:${sz || 12}px;line-height:1.25">${txt}</div>`; };
+    const part = (th, txt, sz) => { const c = STY[th] || STY[""]; return `<div style="background:${c[0]};border:1px solid ${c[1]};color:${c[2]};font-weight:700;padding:${sz ? 4 : 6}px 4px;text-align:center;font-size:${sz || 12}px;line-height:1.25">${txt}</div>`; };
     // Cell fill by thickness, flat like the other report tables (1px black grid, 25px rows); stacked parts are split by a 1px line
     const cellPart = (th, txt, i) => { const c = STY[th] || STY[""]; return `<div style="background:${c[0]};color:${c[2]};font-weight:700;font-size:12px;flex:1 0 25px;display:flex;align-items:center;justify-content:center;text-align:center;${i ? "border-top:1px solid #000;" : ""}">${txt}</div>`; };
     const il = (a, b, c, e) => `<div class="il big"><b>${a}</b><span${a ? "" : ' style="border:0"'}>${esc(b ?? "")}</span><b class="r">${c}</b><span${!c ? ' style="border:0"' : ""}>${esc(e ?? "")}</span></div>`;
@@ -4085,7 +4085,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
           h += `<td style="${B}text-align:center;font-weight:700;font-size:12px;height:25px;line-height:25px">${f3(rt)}</td></tr>`;
         });
         h += `<tr style="break-inside:avoid;page-break-inside:avoid"><td style="${B}background:#d9d9d9;text-align:center;font-weight:700;font-size:12px;height:27px;line-height:27px;padding:0 4px">GRAND TOTAL</td>${types.map(t => `<td style="${B}background:#d9d9d9;text-align:center;font-weight:700;font-size:12px">${f3(tot[t])}</td>`).join("")}<td style="${B}background:#d9d9d9;text-align:center;font-weight:700;font-size:12px">${f3(grand)}</td></tr></tbody></table>`;
-        const leg = ths.length ? `<div style="width:112px;flex:0 0 112px;display:flex;flex-direction:column;gap:10px;break-inside:avoid">${ths.map(t => part(t, t + "mm THK", 14)).join("")}</div>` : "";
+        const leg = ths.length ? `<div style="width:80px;flex:0 0 80px;display:flex;flex-direction:column;gap:5px;break-inside:avoid">${ths.map(t => part(t, t + "mm THK", 10)).join("")}</div>` : "";
         body = `<div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0">${h}</div>${leg}</div>`;
       }
       return `<section class="pg cp-pg" style="min-height:0;-webkit-print-color-adjust:exact;print-color-adjust:exact">${head}${body}</section>`;
