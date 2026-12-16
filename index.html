@@ -839,6 +839,15 @@ body.cm #fi label:has([data-k="po"]) {
   #csum table { border-radius: 0; }
   #cprod .pg { box-shadow: var(--sh-md); border-radius: 6px; transition: box-shadow .3s ease; }
 }
+/* Dynamic header repetition (Combine Panels Summary / Production Order PDF):
+   applyPageHeaders() adds .cp-compact to a thickness section that does not start a printed page. */
+.cp-gap { display: none; }
+.cp-compact > .cp-head { display: none !important; }
+.cp-compact > .cp-gap { display: block; height: 16px; }
+@media print {
+  .cp-pg tr { break-inside: avoid; page-break-inside: avoid; }
+  .cp-pg .cp-foot, .cp-pg .sig { break-inside: avoid; page-break-inside: avoid; }
+}
 /* Combine-length mini table beside the totals (all media, incl. printed whole-project PDF clones) */
 .cp-foot { display: flex; gap: 0; align-items: flex-start; margin-top: 8px; }
 .cp-foot table { width: 372px; flex: none; }
@@ -848,8 +857,8 @@ body.cm #fi label:has([data-k="po"]) {
   .app-header #m4::before { content: "▥"; }
   #cpt > .card { padding: 14px 12px; margin-bottom: 12px; border-radius: 13px; }
   #cpt .card > h3 { font-size: 11px; letter-spacing: .065em; margin-bottom: 13px; flex-wrap: wrap; gap: 7px; }
-  #cpt table { display: block; width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: nowrap; }
-  #cpt table th, #cpt table td { white-space: nowrap; }
+  #cpt .card > table { display: block; width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: nowrap; }
+  #cpt .card > table th, #cpt .card > table td { white-space: nowrap; }
   #cres > .bar { position: sticky; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 30; flex-wrap: wrap; background: var(--card-bg); }
   #cres > .bar button { flex: 1 1 auto; min-width: calc(50% - 8px); }
   #ctot { width: 100%; margin-left: 0 !important; }
@@ -3612,7 +3621,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
           il("", "", "Total Linear Meter:", tlm.toFixed(3) + " lm", "#CC0000") +
           il("", "", "Total Cuts:", fmtQty(tc), "#CC0000") +
           `</div></div>`;
-        return `<section class="pg cp-pg" style="min-height:0">` + pageHead("COMBINE PANELS SUMMARY", th, cat) + h + foot +
+        return `<section class="pg cp-pg" style="min-height:0"><div class="cp-gap"></div>` + pageHead("COMBINE PANELS SUMMARY", th, cat) + h + foot +
           `</section>`;
       }).join("");
       return note + pages;
@@ -3621,55 +3630,69 @@ function cutPage(p, rows, logo, slabPage, thick) {
       const r = calc();
       if (!r.production.length) return `<div class="dnote np">No production order rows found. Fill in Qty and Length (mm) for at least one panel, then create the combine panels.</div>`;
       const cols = "grid-template-columns:1fr 1fr";
-      return r.production.map(pg => {
+      return r.production.map((pg, idx) => {
         const tq = pg.rows.reduce((s, x) => s + x.qty, 0);
         const tlm = pg.rows.reduce((s, x) => s + x.qty * x.len, 0) / 1000;
-        return `<section class="pg" style="min-height:0">` + pageHead("PRODUCTION ORDER", pg.th, pg.cat) +
+        const isLast = idx === r.production.length - 1;
+        return `<section class="pg cp-pg" style="min-height:0"><div class="cp-gap"></div>` + pageHead("PRODUCTION ORDER", pg.th, pg.cat) +
           `<div class="t3 h" style="${cols}"><div>QUANTITY</div><div>LENGTH (mm)</div></div>` +
           pg.rows.map(x => `<div class="t3" style="${cols}">${cell(fmtQty(x.qty))}${cell(fmtMm(x.len))}</div>`).join("") +
           il("", "", "Total PCS:", fmtQty(tq) + " pcs.", "#CC0000") +
           il("", "", "Total Linear Meter:", tlm.toFixed(3) + " lm", "#CC0000") +
-          `<div class="sig"><div><b>Prepared by:</b><span>${esc(getStaffName(S.p, "prep"))}</span><i>Draftsman</i></div></div>` +
+          (isLast ? `<div class="sig"><div><b>Prepared by:</b><span>${esc(getStaffName(S.p, "prep"))}</span><i>Draftsman</i></div></div>` : "") +
           `</section>`;
       }).join("");
     }
-    const live = () => { if ($("cres").style.display !== "none") { $("csum").innerHTML = sumHTML(); $("cprod").innerHTML = prodHTML(); } };
-    // Printed pagination: the full company header (.cp-head) shows only on the first summary section
-    // of each printed page. Sections starting mid-page omit it (thickness info, tables and totals stay);
-    // a section starting a new page gets the header again. Measured from actual section heights at
-    // print time (Letter printable height at .25in margins), never from a fixed section count.
+    // Combine Panels results are built only when CREATE COMBINE PANELS is pressed (#cgo), not on every
+    // table / settings / project-info edit, so typing and pasting in the table stay fast.
+    const live = () => {};
+    // Printed pagination: the full report header (.cp-head: logo, company, title, Customer, Project,
+    // Location, Date) shows only on the FIRST thickness section of each printed page. Sections that
+    // start mid-page get the compact layout (thickness heading, specs, table, totals only). A section
+    // that no longer fits the rest of the page starts a new page and gets the full header again.
+    // Everything is decided from the real rendered section heights at print time, never from a fixed
+    // number of sections per page. Letter printable height at .25in margins = 1008px.
     let _hdrUndo = null;
     function applyPageHeaders(container) {
-      const secs = Array.from(container.querySelectorAll(".pg.cp-pg"));
+      const secs = Array.from(container.querySelectorAll(".pg")).filter(sec => sec.querySelector(":scope > .cp-head"));
       if (!secs.length) return () => {};
-      const undo = []; const PAGE_H = 1008;
-      let used = 0;
+      const first = secs[0]; if (!first.offsetHeight) return () => {}; // hidden tab: nothing is printed from it
+      const undo = []; const PAGE_H = 1008, SLACK = 12;
       const inPrintRoot = container.id === "pdf-print-root";
+      let used = 0; let lastWrap = null; let started = false;
       secs.forEach(sec => {
-        const head = sec.querySelector(":scope > .cp-head");
-        if (!head) return;
-        // Sections only share a printed page when they flow: in the whole-project print root
-        // (.cp-pg break-after:auto) or via the individual Print button (inline break auto).
-        // Otherwise each section starts its own page and keeps its header.
-        if (!inPrintRoot && sec.style.pageBreakAfter !== "auto") { used = 0; return; }
-        head.style.display = "none";
-        const hNo = sec.offsetHeight;
-        head.style.display = "";
-        const hWith = sec.offsetHeight;
-        if (used > 0 && used + hNo <= PAGE_H) {
-          undo.push([head, head.style.display]);
-          head.style.display = "none";
-          used += hNo;
+        const wrap = sec.closest(".pdf-print-section");
+        if (wrap !== lastWrap) { used = 0; lastWrap = wrap; started = false; }
+        // Sections only share a printed page when they flow: always inside the whole-project print
+        // root, or under the individual Print button (which sets break-after:auto). Otherwise every
+        // section keeps its own page and its full header.
+        const flow = inPrintRoot || sec.style.pageBreakAfter === "auto";
+        const saved = { cls: sec.className, z: sec.style.zoom, bb: sec.style.breakBefore, ba: sec.style.breakAfter, bi: sec.style.breakInside };
+        undo.push(() => { sec.className = saved.cls; sec.style.zoom = saved.z; sec.style.breakBefore = saved.bb; sec.style.breakAfter = saved.ba; sec.style.breakInside = saved.bi; });
+        if (!flow) { used = 0; return; }
+        sec.style.zoom = "1"; // measure at the printed scale (the mobile screen layout scales sheets)
+        sec.classList.remove("cp-compact");
+        const hFull = sec.offsetHeight;
+        sec.classList.add("cp-compact");
+        const hCompact = sec.offsetHeight;
+        sec.style.breakAfter = "auto"; sec.style.pageBreakAfter = "auto";
+        if (started && used > 0 && used + hCompact <= PAGE_H - SLACK) {
+          used += hCompact; // fits under the previous section: compact layout, no repeated header
         } else {
-          used = hWith % PAGE_H;
+          sec.classList.remove("cp-compact"); // first section on this page: full header
+          if (started && used > 0) { sec.style.breakBefore = "page"; sec.style.pageBreakBefore = "always"; } // force the page break we planned
+          used = hFull > PAGE_H ? hFull % PAGE_H : hFull;
         }
+        if (hFull <= PAGE_H) { sec.style.breakInside = "avoid"; sec.style.pageBreakInside = "avoid"; }
+        started = true;
       });
-      return () => { undo.forEach(u => { u[0].style.display = u[1]; }); };
+      return () => { undo.forEach(u => u()); };
     }
     window.addEventListener("beforeprint", () => {
       if (_hdrUndo) _hdrUndo();
       const undos = [];
       const csum = $("csum"); if (csum) undos.push(applyPageHeaders(csum));
+      const cprod = $("cprod"); if (cprod) undos.push(applyPageHeaders(cprod));
       const root = document.getElementById("pdf-print-root"); if (root) undos.push(applyPageHeaders(root));
       _hdrUndo = () => undos.forEach(u => u());
     });
@@ -4081,4 +4104,3 @@ function cutPage(p, rows, logo, slabPage, thick) {
 </script>
 </body>
 </html>
-
