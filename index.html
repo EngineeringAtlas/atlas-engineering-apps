@@ -839,6 +839,59 @@ body.cm #fi label:has([data-k="po"]) {
   #csum table { border-radius: 0; }
   #cprod .pg { box-shadow: var(--sh-md); border-radius: 6px; transition: box-shadow .3s ease; }
 }
+/* AREA SUMMARY TAB */
+#at { display: none; }
+body.am #at { display: block; }
+body.am .tk, body.am #qt, body.am #dt, body.am #cpt { display: none !important; }
+body.am #fi .pt,
+body.am #fi label:has([data-k="outSkin"]),
+body.am #fi label:has([data-k="inSkin"]),
+body.am #fi label:has([data-k="prep"]),
+body.am #fi label:has([data-k="chk"]),
+body.am #fi label:has([data-k="po"]) { display: none; }
+#at .arows td.rh { cursor: pointer; text-align: center; user-select: none; background: var(--th-bg); font-weight: 600; width: 30px; }
+#at .arows td.sel { background: rgba(44, 198, 138, 0.20); box-shadow: inset 0 0 0 1px #2cc68a; }
+#at .arows td.sel input { background: transparent; }
+#at .arows td.rh.selh { background: #2cc68a; color: #0d2a1f; }
+#at table input { width: 100%; }
+#at input::placeholder { color: var(--muted); opacity: .55; }
+#at .sz { color: var(--muted); font-size: 12px; }
+#at .room { margin-bottom: 14px; }
+#at .room-h { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
+#at .room-h input.rn { flex: 1; font-weight: 700; font-size: 14px; }
+#at .room-h .rt { font-size: 12px; color: var(--muted); font-weight: 650; white-space: nowrap; background: none; } /* .rt is also a blue report-cell class; keep this label plain */
+@media screen {
+  #at .room {
+    border: 1px solid var(--line); border-top: 1px solid var(--line); border-radius: 18px; padding: 22px 24px; margin-bottom: 18px;
+    background: var(--card-bg); box-shadow: var(--sh-sm); transition: box-shadow .3s var(--ease), border-color .3s ease, transform .3s var(--ease);
+  }
+  #at .room:hover { box-shadow: var(--sh-md); }
+  body.am #at, #ares { animation: mt-fade .4s ease both; }
+  body.am #at > * { animation: mt-rise .45s var(--ease) both; }
+  #at .card > h3 {
+    display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 800; letter-spacing: .09em; color: var(--text);
+    margin: 0 0 18px; text-align: left; justify-content: flex-start;
+  }
+  #at .card > h3::before { content: ""; width: 4px; height: 16px; border-radius: 4px; flex: none; background: linear-gradient(180deg, var(--accent), #1fa371); }
+  #ares > .bar { padding: 7px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 11px; box-shadow: var(--sh-sm); }
+  #asum .pg { box-shadow: var(--sh-md); border-radius: 0; transition: box-shadow .3s ease; }
+  #asum table { border-radius: 0; overflow: visible; }
+  #ares > .bar button.on { background: #ffa500; color: #201503; border-color: #ffa500; }
+}
+@media (max-width: 720px) {
+  #at .room { padding: 14px 12px; margin-bottom: 12px; border-radius: 13px; }
+  #at .card > h3 { font-size: 11px; letter-spacing: .065em; margin-bottom: 13px; flex-wrap: wrap; gap: 7px; }
+  #at .room > table { display: block; width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: nowrap; }
+  #at .room > table th, #at .room > table td { white-space: nowrap; }
+  #ares > .bar { position: sticky; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 30; flex-wrap: wrap; background: var(--card-bg); }
+  #ares > .bar button { flex: 1 1 auto; min-width: calc(50% - 8px); }
+  #asum { background: #e4e7ec; padding: 10px 6px; border-radius: 10px; overflow: hidden; }
+  body.dark #asum { background: #0c0e12; }
+  #asum .pg { width: 680px; max-width: none; zoom: var(--fit,1); margin: 0 auto 10px; box-shadow: 0 2px 10px rgba(0,0,0,.2); }
+}
+@media print {
+  #asum { margin-top: 0 !important; background: #fff !important; padding: 0 !important; }
+}
 /* Dynamic header repetition (Combine Panels Summary / Production Order PDF):
    applyPageHeaders() adds .cp-compact to a thickness section that does not start a printed page. */
 .cp-gap { display: none; }
@@ -853,8 +906,9 @@ body.cm #fi label:has([data-k="po"]) {
 .cp-foot table { width: 372px; flex: none; }
 .cp-foot .il { grid-template-columns: 50px 1fr 108px 112px; }
 @media screen and (max-width:760px) {
-  .app-header .mode-switch { grid-template-columns: repeat(4, minmax(0,1fr)); }
+  .app-header .mode-switch { grid-template-columns: repeat(5, minmax(0,1fr)); }
   .app-header #m4::before { content: "▥"; }
+  .app-header #m5::before { content: "▦"; }
   #cpt > .card { padding: 14px 12px; margin-bottom: 12px; border-radius: 13px; }
   #cpt .card > h3 { font-size: 11px; letter-spacing: .065em; margin-bottom: 13px; flex-wrap: wrap; gap: 7px; }
   #cpt .card > table { display: block; width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: nowrap; }
@@ -885,6 +939,7 @@ body.cm #fi label:has([data-k="po"]) {
     <button id="m2" type="button">Material Summary</button>
     <button id="m3" type="button">Door summary</button>
     <button id="m4" type="button">Combine Panels</button>
+    <button id="m5" type="button">Area Summary</button>
   </nav>
   <div class="head-actions">
     <button id="svw" type="button" title="Saves the truck plan, the material summary, the door summary and combine panels together">Save Project</button>
@@ -911,6 +966,7 @@ body.cm #fi label:has([data-k="po"]) {
       <label><input type="checkbox" id="pdf-inc-truck-plan"> <span><strong>Truck Plan</strong><small>Truck loading layout</small></span></label>
       <label><input type="checkbox" id="pdf-inc-combine" checked> <span><strong>Combine Panels Summary</strong><small>Generated combine panels summary</small></span></label>
       <label><input type="checkbox" id="pdf-inc-production"> <span><strong>Production Order</strong><small>Generated production order (combine panels)</small></span></label>
+      <label><input type="checkbox" id="pdf-inc-area" checked> <span><strong>Area Summary</strong><small>Generated area summary (rooms by wall / ceiling / roof / slab)</small></span></label>
     </div>
     <div class="pdf-checks pdf-mode" role="radiogroup" aria-label="PDF format">
       <div class="pdf-mode-title">PDF format</div>
@@ -1114,6 +1170,30 @@ body.cm #fi label:has([data-k="po"]) {
       </div>
       <div id="csum" style="margin-top:10px"></div>
       <div id="cprod" style="display:none;margin-top:10px"></div>
+    </div>
+  </div>
+  <div id="at">
+    <div id="arooms"></div>
+    <datalist id="atd"><option value="WALLS"><option value="CEILING"><option value="ROOF"><option value="SLAB"></datalist>
+    <datalist id="athd"><option value="25"><option value="50"><option value="75"><option value="100"><option value="150"></datalist>
+    <div class="bar np" style="margin:0 0 12px">
+      <button id="aaddroom" type="button">+ Room</button>
+      <button id="aclr" type="button" title="Removes every room and starts again with one empty room">Clear all</button>
+      <button id="asmp" type="button">Load sample</button>
+      <span class="sz">One table per room - paste cells copied from Excel (Type, Area, Thickness).</span>
+      <span id="atot" style="margin-left:auto;font-size:12px;color:var(--muted);font-weight:650"></span>
+    </div>
+    <div class="bar np" style="margin:0 0 12px">
+      <button class="p" id="ago" type="button">CREATE AREA SUMMARY</button>
+      <button id="sva" type="button" title="Saves the area summary only">Save project</button>
+      <label style="flex-direction:row;gap:6px;align-items:center">Open <input type="file" id="lda" accept=".json"></label>
+    </div>
+    <div id="ares" style="display:none">
+      <div class="bar np">
+        <button class="on" type="button">Area Summary</button>
+        <button id="apr" type="button" style="margin-left:auto">Print / Save PDF</button>
+      </div>
+      <div id="asum" style="margin-top:10px"></div>
     </div>
   </div>
   <div id="msg"></div>
@@ -2592,12 +2672,14 @@ function cutPage(p, rows, logo, slabPage, thick) {
           if (!o.q) throw new Error("no material summary data"); Object.assign(S.p, o.p || {}); S.q = o.q;
         } else if (kind === "doors") {
           if (!o.d) throw new Error("no door data"); Object.assign(S.p, o.p || {}); S.d = o.d;
+        } else if (kind === "area") {
+          if (!o.a) throw new Error("no area summary data"); Object.assign(S.p, o.p || {}); S.a = o.a;
         } else if (kind === "combine") {
           if (!o.c) throw new Error("no combine panels data"); Object.assign(S.p, o.p || {}); S.c = o.c;
         } else {
           S = Object.assign(S, o);
         }
-        Qt.fix(); Qt.render(); Dr.fix(); Dr.render(); Cp.fix(); Cp.render(); fields("fs", SET); fields("fi", INF); rowsUI(); hint(); save();
+        Qt.fix(); Qt.render(); Dr.fix(); Dr.render(); Cp.fix(); Cp.render(); Ar.fix(); Ar.render(); Ar.hide(); fields("fs", SET); fields("fi", INF); rowsUI(); hint(); save();
         // A whole-project file contains all modules. Rebuild their visible
         // summaries immediately so the user does not need to press Create.
         if (kind === "project") { $("go").click(); $("qgo").click(); $("dgo").click(); $("cgo").click(); }
@@ -2935,12 +3017,12 @@ function cutPage(p, rows, logo, slabPage, thick) {
     // Mode switch (Truck plan / Material Summary / Door Summary / Combine Panels)
     const setMode = m => {
       document.body.classList.toggle("qm", m === 2); document.body.classList.toggle("dm", m === 3);
-      document.body.classList.toggle("cm", m === 4); $("m1").className = m === 1 ? "on" : "";
+      document.body.classList.toggle("cm", m === 4); document.body.classList.toggle("am", m === 5); $("m5").className = m === 5 ? "on" : ""; $("m1").className = m === 1 ? "on" : "";
       $("m2").className = m === 2 ? "on" : ""; $("m3").className = m === 3 ? "on" : ""; $("m4").className = m === 4 ? "on" : "";
       if (m === 2) live(); if (m === 3) Dr.live(); if (m === 4) Cp.live();
     };
     $("m1").onclick = () => setMode(1); $("m2").onclick = () => setMode(2); $("m3").onclick = () => setMode(3);
-    $("m4").onclick = () => setMode(4); fix(); render();
+    $("m4").onclick = () => setMode(4); $("m5").onclick = () => setMode(5); fix(); render();
     return { fix, render };
   })();
   // DOOR SUMMARY - text summary per door group + door material summary
@@ -3901,6 +3983,231 @@ function cutPage(p, rows, logo, slabPage, thick) {
     $("ldc").onchange = openProject;
     hookCombine = live; fix(); render(); return { fix, render, live };
   })();
+  // AREA SUMMARY - rooms x (wall / ceiling / roof / slab) areas in m2, coloured by panel thickness.
+  // Results are built only when CREATE AREA SUMMARY is pressed (typing in the room cards never re-renders them).
+  const Ar = (() => {
+    const TYPES = ["WALL", "CEILING", "ROOF", "SLAB"]; const LBL = { WALL: "Wall", CEILING: "Ceiling", ROOF: "Roof", SLAB: "Slab" };
+    const THS = ["25", "50", "75", "100", "150"];
+    const STY = {
+      "25": ["#F8CBAD", "#C55A11", "#843C0C"], "50": ["#F4A090", "#C0392B", "#A52A1A"], "75": ["#BDD7EE", "#1F3864", "#1F3864"],
+      "100": ["#C6E0B4", "#548235", "#375623"], "150": ["#E4CCF5", "#7030A0", "#5B2C83"], "": ["#F2F2F2", "#BBBBBB", "#333333"]
+    };
+    const K = ["t", "a", "th"]; const LASTC = K.length - 1; const blank = () => ({ t: "", a: "", th: "" });
+    // a line counts as used once it has an area or thickness (the type alone is just the default label)
+    const filled = r => String(r.a ?? "").trim() !== "" || String(r.th ?? "").trim() !== "";
+    const defRows = () => [{ t: "WALLS", a: "", th: "" }, { t: "SLAB", a: "", th: "" }]; // every room starts with these two lines
+    const newRoom = () => ({ name: "", rows: defRows() });
+    const num = v => { const n = parseFloat(String(v ?? "").replace(/,/g, "")); return isNaN(n) ? 0 : n; };
+    // Every area prints with exactly 3 decimals, rounded UP (e.g. 12.3401 -> 12.341); toFixed(6) first removes floating-point noise
+    const f3 = v => (Math.ceil(Number((v * 1000).toFixed(6))) / 1000).toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    const calcDec = () => { dec = 2; S.a.rooms.forEach(rm => rm.rows.forEach(r => { const m = String(r.a ?? "").replace(/,/g, "").match(/\.(\d+)/); if (m && num(r.a) > 0) dec = Math.max(dec, Math.min(6, m[1].length)); })); };
+    // Type text -> WALL / CEILING / ROOF / SLAB (first letter is enough: "walls", "ceil", "R", "slab"); blank = WALL
+    const parseType = v => { const c = String(v ?? "").trim().toUpperCase()[0]; return c === "C" ? "CEILING" : c === "R" ? "ROOF" : c === "S" ? "SLAB" : "WALL"; };
+    const parseTh = v => { const m = String(v ?? "").match(/\d+/); return m && THS.includes(m[0]) ? m[0] : ""; };
+    const cleanRow = w => ({ t: String(w.t ?? ""), a: String(w.a ?? ""), th: String(w.th ?? "") });
+    function fix() {
+      const a = S.a || {}; let rooms = null;
+      if (Array.isArray(a.rooms)) rooms = a.rooms.map(r => ({ name: String(r.name ?? ""), rows: Array.isArray(r.rows) && r.rows.length ? r.rows.map(cleanRow) : defRows() }));
+      else if (Array.isArray(a.rows)) { // files saved by the single-table layout: a named row starts a new room
+        rooms = []; let cur = null;
+        a.rows.forEach(r => { if (String(r.n ?? "").trim() || !cur) { cur = { name: String(r.n ?? ""), rows: [] }; rooms.push(cur); } cur.rows.push(cleanRow(r)); });
+        rooms.forEach(rm => { if (!rm.rows.length) rm.rows = defRows(); });
+      }
+      S.a = { rooms: rooms && rooms.length ? rooms : [newRoom()] };
+    }
+    const roomEl = i => $("arooms").children[i];
+    const roomIdx = el => { const rm = el.closest && el.closest(".room"); return rm ? Number(rm.dataset.room) : -1; };
+    function totals() {
+      calcDec(); let all = 0;
+      S.a.rooms.forEach((rm, i) => {
+        let t = 0; rm.rows.forEach(r => { const v = num(r.a); if (v > 0) t += v; }); all += t;
+        const el = roomEl(i); const rt = el && el.querySelector(".rt"); if (rt) rt.textContent = "Total: " + f3(t) + " m²";
+      });
+      const el = $("atot"); if (el) el.textContent = "Total area: " + f3(all) + " m²";
+    }
+    const rowsHTML = (rm, i) => rm.rows.map((r, j) =>
+      `<tr><td class="rh" data-rh="${j}" title="Click to select the whole row">${j + 1}</td>` +
+      K.map((k, c) => `<td><input data-r="${j}" data-c="${k}"${k === "t" ? ' list="atd"' : k === "th" ? ' list="athd"' : ' inputmode="decimal"'} placeholder="${["TYPE", "AREA", "THICKNESS"][c]}" value="${esc(r[k])}"></td>`).join("") +
+      `<td><button data-del="${j}" type="button" style="border:0">×</button></td></tr>`).join("");
+    const roomHTML = (rm, i) => `<div class="card np room" data-room="${i}" tabindex="-1">
+      <div class="room-h"><input class="rn" data-rn="1" type="text" placeholder="Room Name" value="${esc(rm.name)}"><span class="rt"></span><button type="button" data-delroom="1" title="Delete this room" style="border:0">×</button></div>
+      <table><thead><tr><th style="width:30px" data-hc="all" title="Select all">#</th><th data-hc="0" title="Click to select the whole column">Type</th><th data-hc="1" title="Click to select the whole column">Area (m²)</th><th data-hc="2" title="Click to select the whole column">Thickness (mm)</th><th style="width:34px"></th></tr></thead>
+      <tbody class="arows">${rowsHTML(rm, i)}</tbody></table>
+      <div class="bar"><button type="button" data-addrow="1">+ Add row</button><button type="button" data-clr="1">Clear</button><button type="button" data-delsel="1" title="Click row numbers to select rows first">Delete selected rows</button></div></div>`;
+    function renderRows(i) {
+      const rm = S.a.rooms[i]; if (!rm.rows.length || filled(rm.rows[rm.rows.length - 1])) rm.rows.push(blank());
+      roomEl(i).querySelector(".arows").innerHTML = rowsHTML(rm, i); totals(); paintSel();
+    }
+    function render() {
+      SEL = null; ANCHOR = null;
+      S.a.rooms.forEach(rm => { if (!rm.rows.length || filled(rm.rows[rm.rows.length - 1])) rm.rows.push(blank()); });
+      $("arooms").innerHTML = S.a.rooms.map(roomHTML).join(""); totals();
+    }
+    function calc() {
+      const rooms = []; const used = new Set(); const ths = new Set();
+      S.a.rooms.forEach((rm, i) => {
+        const cells = {}; let any = false;
+        rm.rows.forEach(r => {
+          const v = num(r.a); if (!(v > 0)) return; any = true;
+          const t = parseType(r.t), th = parseTh(r.th); used.add(t); ths.add(th); const c = cells[t] || (cells[t] = {}); c[th] = (c[th] || 0) + v;
+        });
+        if (any) rooms.push({ name: rm.name.trim() || "Room " + (i + 1), cells });
+      });
+      return { rooms, types: TYPES.filter(t => used.has(t)), ths: THS.filter(t => ths.has(t)).reverse() };
+    }
+    const part = (th, txt, sz) => { const c = STY[th] || STY[""]; return `<div style="background:${c[0]};border:2px solid ${c[1]};color:${c[2]};font-weight:700;padding:${sz ? 7 : 6}px 4px;text-align:center;font-size:${sz || 12}px;line-height:1.25">${txt}</div>`; };
+    // Cell fill by thickness, flat like the other report tables (1px black grid, 25px rows); stacked parts are split by a 1px line
+    const cellPart = (th, txt, i) => { const c = STY[th] || STY[""]; return `<div style="background:${c[0]};color:${c[2]};font-weight:700;font-size:12px;flex:1 0 25px;display:flex;align-items:center;justify-content:center;text-align:center;${i ? "border-top:1px solid #000;" : ""}">${txt}</div>`; };
+    const il = (a, b, c, e) => `<div class="il big"><b>${a}</b><span${a ? "" : ' style="border:0"'}>${esc(b ?? "")}</span><b class="r">${c}</b><span${!c ? ' style="border:0"' : ""}>${esc(e ?? "")}</span></div>`;
+    function sumHTML() {
+      calcDec(); const { rooms, types, ths } = calc();
+      // Same report header as the Material Summary / Combine Panels pages
+      const head = (DEFAULT_LOGO ? `<img class="logo" style="height:${LOGO_PX}px" src="${DEFAULT_LOGO}">` : "") + `<div class="plt">AREA SUMMARY</div>` +
+        il("Customer:", S.p.customer, "Date:", formatCutDate(S.p.date)) + il("Project:", S.p.project, "", "") + il("Location:", S.p.location, "", "") + `<div style="height:8px"></div>`;
+      let body;
+      if (!rooms.length) body = `<div style="padding:20px;text-align:center;color:#555;font-size:12px">Enter at least one area to create the summary.</div>`;
+      else {
+        const B = "border:1px solid #000;color:#000;"; const th0 = `${B}background:#ededed;font-weight:700;font-size:12px;text-align:center;height:27px;line-height:27px;padding:0 4px;`;
+        const tot = {}; types.forEach(t => { tot[t] = 0; }); let grand = 0; const wRoom = types.length > 3 ? 24 : 30;
+        let h = `<table style="width:100%;border-collapse:collapse;border-radius:0;overflow:visible;table-layout:fixed;font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff"><colgroup><col style="width:${wRoom}%"></colgroup>
+          <thead><tr><th style="${th0}">AREA / ROOM</th>${types.map(t => `<th style="${th0}">${LBL[t].toUpperCase()} (m²)</th>`).join("")}<th style="${th0}">TOTAL (m²)</th></tr></thead><tbody>`;
+        rooms.forEach(r => {
+          let rt = 0;
+          h += `<tr style="break-inside:avoid;page-break-inside:avoid"><td style="${B}text-align:center;font-size:12px;height:25px;line-height:1.3;padding:3px 8px;word-break:break-word">${esc(r.name)}</td>`;
+          types.forEach(t => {
+            const c = r.cells[t];
+            if (!c) { h += `<td style="${B}text-align:center;font-size:12px;color:#777;height:25px;line-height:25px">-</td>`; return; }
+            const ks = THS.concat([""]).filter(k => c[k] !== undefined).reverse();
+            ks.forEach(k => { rt += c[k]; tot[t] += c[k]; });
+            h += `<td style="${B}padding:0;vertical-align:middle;height:1px"><div style="display:flex;flex-direction:column;height:100%;min-height:25px">${ks.map((k, i) => cellPart(k, f3(c[k]), i)).join("")}</div></td>`;
+          });
+          grand += rt;
+          h += `<td style="${B}text-align:center;font-weight:700;font-size:12px;height:25px;line-height:25px">${f3(rt)}</td></tr>`;
+        });
+        h += `<tr style="break-inside:avoid;page-break-inside:avoid"><td style="${B}background:#d9d9d9;text-align:center;font-weight:700;font-size:12px;height:27px;line-height:27px;padding:0 4px">GRAND TOTAL</td>${types.map(t => `<td style="${B}background:#d9d9d9;text-align:center;font-weight:700;font-size:12px">${f3(tot[t])}</td>`).join("")}<td style="${B}background:#d9d9d9;text-align:center;font-weight:700;font-size:12px">${f3(grand)}</td></tr></tbody></table>`;
+        const leg = ths.length ? `<div style="width:112px;flex:0 0 112px;display:flex;flex-direction:column;gap:10px;break-inside:avoid">${ths.map(t => part(t, t + "mm THK", 14)).join("")}</div>` : "";
+        body = `<div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0">${h}</div>${leg}</div>`;
+      }
+      return `<section class="pg cp-pg" style="min-height:0;-webkit-print-color-adjust:exact;print-color-adjust:exact">${head}${body}</section>`;
+    }
+    const hide = () => { $("ares").style.display = "none"; };
+    let SEL = null; let ANCHOR = null; let DRAG = false;
+    const root = $("arooms");
+    const isField = el => /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
+    const focusSurface = i => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); roomEl(i).focus({ preventScroll: true }); };
+    const setSel = (ri, ar, ac, br, bc) => { SEL = { ri, r1: Math.min(ar, br), r2: Math.max(ar, br), c1: Math.min(ac, bc), c2: Math.max(ac, bc) }; paintSel(); };
+    const clearSel = () => { SEL = null; paintSel(); };
+    const forSel = fn => { if (!SEL) return; const rows = S.a.rooms[SEL.ri].rows; for (let r = SEL.r1; r <= Math.min(SEL.r2, rows.length - 1); r++) for (let c = SEL.c1; c <= SEL.c2; c++) fn(r, c); };
+    function paintSel() {
+      root.querySelectorAll(".sel, .selh").forEach(el => el.classList.remove("sel", "selh")); if (!SEL) return;
+      const rm = S.a.rooms[SEL.ri], el = roomEl(SEL.ri); if (!rm || !el) { SEL = null; return; }
+      const n = rm.rows.length; if (SEL.r1 >= n) { SEL = null; return; } if (SEL.r2 >= n) SEL.r2 = n - 1;
+      const tb = el.querySelector(".arows"), head = el.querySelector("thead");
+      Array.from(tb.rows).forEach((tr, r) => {
+        if (r < SEL.r1 || r > SEL.r2) return; if (SEL.c1 === 0 && SEL.c2 === LASTC) tr.cells[0].classList.add("selh");
+        for (let c = SEL.c1; c <= SEL.c2; c++) tr.cells[c + 1].classList.add("sel");
+      });
+      if (SEL.r1 === 0 && SEL.r2 === n - 1) for (let c = SEL.c1; c <= SEL.c2; c++) head.querySelector(`[data-hc="${c}"]`).classList.add("selh");
+    }
+    const selTSV = () => {
+      const rows = S.a.rooms[SEL.ri].rows; const lines = [];
+      for (let r = SEL.r1; r <= Math.min(SEL.r2, rows.length - 1); r++) { const cells = []; for (let c = SEL.c1; c <= SEL.c2; c++) cells.push(String(rows[r][K[c]] ?? "")); lines.push(cells.join("\t")); }
+      while (lines.length > 1 && /^\t*$/.test(lines[lines.length - 1])) lines.pop(); return lines.join("\n");
+    };
+    const clearCells = () => { const i = SEL.ri; forSel((r, c) => { S.a.rooms[i].rows[r][K[c]] = ""; }); renderRows(i); };
+    // Paste a block of cells copied from Excel / Google Sheets (starts at the clicked cell, or at the selection)
+    const pasteBlock = (i, txt, r0, c0) => {
+      const rows = S.a.rooms[i].rows; const lines = txt.replace(/\r/g, "").split("\n"); while (lines.length && lines[lines.length - 1].trim() === "") lines.pop();
+      lines.forEach(line => {
+        const cells = line.split("\t").map(v => v.trim()); const up = cells.map(v => v.toUpperCase());
+        if (cells.every(v => v === "") || (up.includes("AREA") && (up.includes("TYPE") || up.includes("THICKNESS")))) return; // blank / header row
+        while (rows.length <= r0) rows.push(blank()); cells.forEach((v, c) => { const k = K[c0 + c]; if (k) rows[r0][k] = v; }); r0++;
+      });
+    };
+    const isMulti = txt => /[\t\r\n]/.test(txt.replace(/[\r\n]+$/, ""));
+    root.addEventListener("input", e => {
+      const i = roomIdx(e.target); if (i < 0) return; const d = e.target.dataset; const rm = S.a.rooms[i];
+      if (d.rn) { rm.name = e.target.value; return; }
+      if (d.r == null) return; rm.rows[d.r][d.c] = e.target.value; totals();
+      // typing in the last row opens a new empty row below it
+      if (Number(d.r) === rm.rows.length - 1 && d.c !== "t" && String(e.target.value).trim() !== "") {
+        const pos = e.target.selectionStart; renderRows(i); const inp = roomEl(i).querySelector(`input[data-r="${d.r}"][data-c="${d.c}"]`);
+        if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (x) {} }
+      }
+    });
+    root.addEventListener("paste", e => {
+      const i = roomIdx(e.target); if (i < 0) return; const txt = (e.clipboardData || window.clipboardData).getData("text");
+      if (SEL && SEL.ri === i && !isField(e.target)) { // cells selected: a single value fills the selection, a block starts at its top-left cell
+        e.preventDefault(); if (!isMulti(txt)) forSel((r, c) => { S.a.rooms[i].rows[r][K[c]] = txt.trim(); }); else pasteBlock(i, txt, SEL.r1, SEL.c1); SEL = null; renderRows(i); return;
+      }
+      const t = e.target; if (t.dataset.r == null || !isMulti(txt)) return; // single value: normal paste
+      e.preventDefault(); pasteBlock(i, txt, Number(t.dataset.r), K.indexOf(t.dataset.c)); renderRows(i);
+    });
+    root.addEventListener("click", e => {
+      const i = roomIdx(e.target); if (i < 0) return; const rm = S.a.rooms[i]; const t = e.target; const d = t.dataset;
+      const th = t.closest("[data-hc]");
+      if (th) { // column / select-all headers
+        const last = rm.rows.length - 1;
+        if (th.dataset.hc === "all") setSel(i, 0, 0, last, LASTC);
+        else { const c = Number(th.dataset.hc); if (e.shiftKey && ANCHOR && ANCHOR.ri === i && SEL && SEL.ri === i && SEL.r1 === 0 && SEL.r2 === last) setSel(i, 0, ANCHOR.c, last, c); else { setSel(i, 0, c, last, c); ANCHOR = { ri: i, r: 0, c }; } }
+        focusSurface(i); return;
+      }
+      const h = t.closest("[data-rh]");
+      if (h) { const r = Number(h.dataset.rh); if (e.shiftKey && ANCHOR && ANCHOR.ri === i) setSel(i, ANCHOR.r, 0, r, LASTC); else { setSel(i, r, 0, r, LASTC); ANCHOR = { ri: i, r, c: 0 }; } focusSurface(i); return; }
+      const b = t.closest("button"); if (!b) return; const bd = b.dataset;
+      if (bd.del != null) { rm.rows.splice(Number(bd.del), 1); renderRows(i); }
+      else if (bd.addrow) { rm.rows.push(blank()); renderRows(i); }
+      else if (bd.clr) { rm.rows = defRows(); renderRows(i); }
+      else if (bd.delsel) { if (!SEL || SEL.ri !== i || SEL.c1 !== 0 || SEL.c2 !== LASTC) return; rm.rows.splice(SEL.r1, SEL.r2 - SEL.r1 + 1); SEL = null; if (!rm.rows.length) rm.rows = defRows(); renderRows(i); }
+      else if (bd.delroom) { S.a.rooms.splice(i, 1); if (!S.a.rooms.length) S.a.rooms.push(newRoom()); render(); }
+    });
+    root.addEventListener("mousedown", e => {
+      const d = e.target.dataset; if (d.r == null) return; const i = roomIdx(e.target); const r = Number(d.r), c = K.indexOf(d.c);
+      if (e.shiftKey && ANCHOR && ANCHOR.ri === i) { e.preventDefault(); setSel(i, ANCHOR.r, ANCHOR.c, r, c); focusSurface(i); return; }
+      ANCHOR = { ri: i, r, c }; DRAG = true; if (SEL) clearSel();
+    });
+    root.addEventListener("mouseover", e => {
+      if (!DRAG || !ANCHOR) return; const d = e.target.dataset; if (d.r == null || roomIdx(e.target) !== ANCHOR.ri) return; const r = Number(d.r), c = K.indexOf(d.c);
+      if (!SEL && r === ANCHOR.r && c === ANCHOR.c) return; setSel(ANCHOR.ri, ANCHOR.r, ANCHOR.c, r, c); window.getSelection().removeAllRanges(); focusSurface(ANCHOR.ri);
+    });
+    document.addEventListener("mouseup", () => { DRAG = false; });
+    document.addEventListener("mousedown", e => { if (SEL) { const el = roomEl(SEL.ri); if (!el || !el.contains(e.target)) clearSel(); } });
+    root.addEventListener("keydown", e => {
+      if (!SEL || isField(e.target) || roomIdx(e.target) !== SEL.ri) return;
+      if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); clearCells(); } else if (e.key === "Escape") clearSel();
+    });
+    ["copy", "cut"].forEach(ev => root.addEventListener(ev, e => {
+      if (!SEL || isField(e.target) || roomIdx(e.target) !== SEL.ri) return; e.clipboardData.setData("text/plain", selTSV()); e.preventDefault(); if (ev === "cut") clearCells();
+    }));
+    $("aaddroom").onclick = () => { S.a.rooms.push(newRoom()); render(); };
+    $("aclr").onclick = () => { S.a.rooms = [newRoom()]; render(); };
+    $("asmp").onclick = () => {
+      const rm = (name, ...rows) => ({ name, rows: rows.map(r => ({ t: r[0], a: r[1], th: r[2] })) });
+      S.a.rooms = [
+        rm("MEAT CHILLER", ["WALLS", "34.50", "75"], ["SLAB", "13.20", "75"]), rm("GENERAL FREEZER", ["WALLS", "79.35", "100"], ["SLAB", "34.60", "100"]),
+        rm("CEILING", ["CEILING", "76.79", "100"], ["SLAB", "", ""])
+      ]; render();
+    };
+    $("ago").onclick = () => { $("ares").style.display = ""; $("asum").innerHTML = sumHTML(); };
+    $("apr").onclick = () => {
+      let ps = document.getElementById("pgs"); if (!ps) { ps = document.createElement("style"); ps.id = "pgs"; document.head.appendChild(ps); }
+      ps.textContent = "@page{size:letter portrait;margin:.25in}"; const old = document.title; document.title = fileBase() + " AREA SUMMARY";
+      const undo = [];
+      $("asum").querySelectorAll(".pg").forEach(pg => {
+        undo.push([pg, pg.style.zoom, pg.style.pageBreakAfter]);
+        if (pg.offsetHeight > 0) { const z = Math.min(1.05, 985 / pg.offsetHeight, 760 / pg.offsetWidth); pg.style.zoom = String(z); pg.style.pageBreakAfter = "auto"; }
+      });
+      const restore = () => { undo.forEach(u => { u[0].style.zoom = u[1]; u[0].style.pageBreakAfter = u[2]; }); };
+      const done = () => { document.title = old; restore(); };
+      window.onafterprint = done; window.print(); setTimeout(restore, 1500); setTimeout(() => { document.title = old; }, 120000);
+    };
+    $("sva").onclick = () => {
+      const info = {}; INFO_KEYS.forEach(k => { info[k] = S.p[k]; });
+      saveJSON({ kind: "area", p: info, a: S.a }, fileBase() + " Area Summary.json", "Area Summary");
+    };
+    $("lda").onchange = openProject;
+    fix(); render(); return { fix, render, hide };
+  })();
   fields("fs", SET); fields("fi", INF); rowsUI(); hint();
   // PDF export. Pick the sections and the format:
   //   - One multi-page PDF: every selected page together in a single file.
@@ -3910,7 +4217,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
   // opens that dialog once per section with the file name already filled in
   // (the page title is the default file name).
   const pdfDialog = $("pdf-dialog");
-  const pdfChecks = [$("pdf-inc-packing"), $("pdf-inc-material"), $("pdf-inc-doors"), $("pdf-inc-cutting"), $("pdf-inc-truck-plan"), $("pdf-inc-combine"), $("pdf-inc-production")];
+  const pdfChecks = [$("pdf-inc-packing"), $("pdf-inc-material"), $("pdf-inc-doors"), $("pdf-inc-cutting"), $("pdf-inc-truck-plan"), $("pdf-inc-combine"), $("pdf-inc-production"), $("pdf-inc-area")];
   const pdfSeq = $("pdf-seq"); const closePdfDialog = () => { pdfDialog.classList.remove("open"); pdfDialog.setAttribute("aria-hidden", "true"); };
   $("pdfw").onclick = () => { pdfDialog.classList.add("open"); pdfDialog.setAttribute("aria-hidden", "false"); };
   pdfDialog.querySelectorAll("[data-pdf-close]").forEach(b => b.addEventListener("click", closePdfDialog));
@@ -3924,14 +4231,16 @@ function cutPage(p, rows, logo, slabPage, thick) {
     { name: "Cutting List", get: () => cutHTML(S.p, S.rows, currentLogo()) },
     { name: "Truck Plan", get: () => ($("res").style.display !== "none" && $("plan").innerHTML.trim() ? $("plan") : null) },
     { name: "Combine Panels Summary", get: () => ($("cres").style.display !== "none" && $("csum").innerHTML.trim() ? $("csum") : null) },
-    { name: "Production Order", get: () => ($("cres").style.display !== "none" && $("cprod").innerHTML.trim() ? $("cprod") : null) }
+    { name: "Production Order", get: () => ($("cres").style.display !== "none" && $("cprod").innerHTML.trim() ? $("cprod") : null) },
+    { name: "Area Summary", get: () => ($("ares").style.display !== "none" && $("asum").innerHTML.trim() ? $("asum") : null) }
   ];
   // Separate-PDF mode groups the sections above by tab: one file per group, in this order.
   const PDF_GROUPS = [
     { name: "Truck Plan", sections: ["Truck Packing List", "Cutting List", "Truck Plan"] },
     { name: "Material Summary", sections: ["Material Summary"] },
     { name: "Door Summary", sections: ["Door Summary"] },
-    { name: "Combine Panels", sections: ["Combine Panels Summary", "Production Order"] }
+    { name: "Combine Panels", sections: ["Combine Panels Summary", "Production Order"] },
+    { name: "Area Summary", sections: ["Area Summary"] }
   ];
   // A fresh, detached copy of a section (works for DOM elements and for HTML strings such as the cutting list).
   const pdfClone = src => {
@@ -4084,7 +4393,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
 })();
 // Mobile print preview: scale the printed pages to fit the phone's portrait width (CSS reads --fit; desktop and print are untouched)
 (function () {
-  const mq = window.matchMedia("(max-width:760px)"), hosts = ["lists", "cut", "plan", "qsum", "dsum", "csum", "cprod"].map(id => document.getElementById(id)).filter(Boolean);
+  const mq = window.matchMedia("(max-width:760px)"), hosts = ["lists", "cut", "plan", "qsum", "dsum", "csum", "cprod", "asum"].map(id => document.getElementById(id)).filter(Boolean);
   let raf = 0;
   const fit = () => {
     raf = 0;
