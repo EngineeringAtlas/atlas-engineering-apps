@@ -4007,8 +4007,8 @@ function cutPage(p, rows, logo, slabPage, thick) {
     const defRows = () => [{ t: "WALLS", a: "", th: "" }, { t: "SLAB", a: "", th: "" }]; // every room starts with these two lines
     const newRoom = () => ({ name: "", rows: defRows() });
     const num = v => { const n = parseFloat(String(v ?? "").replace(/,/g, "")); return isNaN(n) ? 0 : n; };
-    // Every area prints with exactly 3 decimals, rounded UP (e.g. 12.3401 -> 12.341); toFixed(6) first removes floating-point noise
-    const f3 = v => (Math.ceil(Number((v * 1000).toFixed(6))) / 1000).toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    // Every area prints with exactly 2 decimals, rounded UP (e.g. 12.3401 -> 12.35); toFixed(6) first removes floating-point noise
+    const f3 = v => (Math.ceil(Number((v * 100).toFixed(6))) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const calcDec = () => { dec = 2; S.a.rooms.forEach(rm => rm.rows.forEach(r => { const m = String(r.a ?? "").replace(/,/g, "").match(/\.(\d+)/); if (m && num(r.a) > 0) dec = Math.max(dec, Math.min(6, m[1].length)); })); };
     // Type text -> WALL / CEILING / ROOF / SLAB (first letter is enough: "walls", "ceil", "R", "slab"); blank = WALL
     const parseType = v => { const c = String(v ?? "").trim().toUpperCase()[0]; return c === "C" ? "CEILING" : c === "R" ? "ROOF" : c === "S" ? "SLAB" : "WALL"; };
