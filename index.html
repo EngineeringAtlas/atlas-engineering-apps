@@ -4434,6 +4434,16 @@ function cutPage(p, rows, logo, slabPage, thick) {
   window.addEventListener("resize", kick); window.addEventListener("orientationchange", kick); kick();
 })();
 </script>
+<style>
+/* split-screen: tabs wrap to their own row, so keep them tall enough that the underline clears the text */
+@media screen and (min-width: 761px) {
+  .app-header .mode-switch button { min-height: 36px; }
+}
+@media screen and (min-width: 761px) and (max-width: 900px) {
+  .app-header .mode-switch { margin-left: 0; gap: 2px; }
+  .app-header .mode-switch button { padding: 0 12px; }
+}
+</style>
 <footer class="site-footer np">
   <p><strong>FOR ATLAS MANUFACTURING CORPORATION EMPLOYEES ONLY — NOT FOR PUBLIC DISTRIBUTION</strong></p>
   <p>© 2026 Created and Developed by Ezekiel Cunanan</p>
