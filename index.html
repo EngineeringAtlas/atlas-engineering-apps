@@ -4462,5 +4462,12 @@ function cutPage(p, rows, logo, slabPage, thick) {
 }
 @media print { .site-footer { display: none !important; } }
 </style>
+<style>
+/* light mode: darker, slightly larger footer text so it can be read */
+@media screen {
+  .site-footer { font-size: 11px; }
+  body:not(.dark) .site-footer { color: #374151; }
+}
+</style>
 </body>
 </html>
