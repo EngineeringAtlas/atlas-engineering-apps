@@ -4434,5 +4434,21 @@ function cutPage(p, rows, logo, slabPage, thick) {
   window.addEventListener("resize", kick); window.addEventListener("orientationchange", kick); kick();
 })();
 </script>
+<footer class="site-footer np">
+  <p><strong>FOR ATLAS MANUFACTURING CORPORATION EMPLOYEES ONLY — NOT FOR PUBLIC DISTRIBUTION</strong></p>
+  <p>© 2026 Created and Developed by Ezekiel Cunanan</p>
+</footer>
+<style>
+/* page footer: screen only, sits at the bottom even on short pages */
+@media screen {
+  body { min-height: 100vh; display: flex; flex-direction: column; }
+  body > * { flex-shrink: 0; }
+  body > main { width: 100%; box-sizing: border-box; }
+  .site-footer { margin-top: auto; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); text-align: center; font-size: 10px; line-height: 1.6; color: var(--muted); }
+  .site-footer p { margin: 0; }
+  .site-footer strong { font-weight: 400; letter-spacing: .04em; }
+}
+@media print { .site-footer { display: none !important; } }
+</style>
 </body>
 </html>
