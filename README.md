@@ -1,37 +1,78 @@
-# ATLAS Engineering Tools
+# Atlas Engineering Tools
 
-Single-file web app for **Atlas Manufacturing Corporation**: truck loading plans, Material Summary  and Door Summary in one workspace.
+A single-file engineering web application for preparing panel loading plans, material takeoffs, door summaries, panel-combination schedules, and area summaries.
 
 **Live app:** https://atlas-engineering-apps.vercel.app/
 
 ## Workspaces
 
-| Workspace | What it does |
+| Workspace | Purpose |
 |---|---|
-| **Truck plan** | Stacks panels onto trucks and produces the truck drawing, packing lists and cutting list. |
-| **Material Summary** | Builds the material summary: panels, bended materials, hardware and T-Runner accessories. |
-| **Door summary** | Lists doors, groups them by size and type, and totals the door materials. |
+| **Truck Plan** | Organizes panels into truck loads and generates truck loading layouts, packing lists, and cutting lists. |
+| **Material Summary** | Calculates panel, bended-material, hardware, and T-Runner accessory requirements. |
+| **Door Summary** | Groups door information by opening size and door type, and prepares the related door-material summary. |
+| **Combine Panels** | Calculates panel-length combinations for production and generates a Combine Panels Summary and Production Order. Includes an optional Same Length grouping preference. |
+| **Area Summary** | Organizes room areas by wall, ceiling, roof, and slab, with thickness-based visual identification and area totals. |
 
-All three share one **Project details** card.
+The workspaces use shared **Project details**, so customer, project, location, and date information can be reused across reports.
 
-## How to use
+## Getting started
 
-1. Pick a workspace in the header.
-2. Fill in the tables. You can paste cells straight from Excel; click a column title or row number to select it.
-3. Click **CREATE TRUCK PACKING**, **CREATE MATERIAL SUMMARY** or **CREATE DOOR SUMMARY**.
-4. Print or save as PDF (**Print / Save PDF**, or **Save PDF** in the header to pick sections). Pages are US Letter.
+1. Open the application and choose a workspace from the navigation.
+2. Complete the shared Project details and enter the required information in the selected workspace.
+3. Use the available row controls to add, clear, or delete rows as needed.
+4. You can paste tabular data directly from Excel. Click a column heading to select a column or a row number to select a row where supported.
+5. Use the workspace's **Create** button to generate its results.
+6. Review the generated output, then print or save it as a PDF.
 
-## Saving your work
+## Saving and opening projects
 
-The app starts blank every time, so save a project file.
+Use the project controls to keep your work:
 
-- **Save Project** (header): truck plan, Material Summary and door summary together, as `ProjectName.json`.
-- **Save project** (inside a workspace): that workspace only.
-- **Open**: loads any saved project file.
+- **Save Project** in the header saves the project data across the workspaces in one JSON file.
+- Each workspace also has its own **Save project** option for saving that workspace's data separately.
+- **Open** in the header loads a previously saved project file. Individual workspaces also provide their own Open control where applicable.
+- Project files are JSON files. Keep a backup of important project files.
+
+The application also retains working data in the browser where supported. Browser data can be cleared, so use project files for dependable backups and transfer between devices.
+
+## PDF and printing
+
+Use **Save PDF** in the header to choose which generated report sections to include.
+
+Available sections include:
+
+- Truck Packing List
+- Material Summary
+- Door Summary
+- Cutting List
+- Truck Plan
+- Combine Panels Summary
+- Production Order
+- Area Summary
+
+You can create one combined multi-page PDF or save separate PDFs by workspace/section group. Individual report views also provide print or PDF controls where available. Printing is handled by the browser, so choose **Save as PDF** in the print dialog when you want a PDF file.
+
+Check the print preview and paper settings before saving.
 
 ## Admin Tools
 
-The gear icon opens a password-protected editor for the calculation settings (truck sizes, hardware per piece, round-ups, door materials). Settings are stored in the browser, not in project files. Ask the repository owner for access.
+Open **Admin Tools** using the gear icon in the header. Access is password-protected.
 
+The settings editor provides configurable calculation values for supported modules, including truck-plan settings, Material Summary values (such as bended sizes, hardware quantities, and rounding allowances), and Door Summary material quantities.
 
+Admin settings are stored in the browser and are separate from project JSON files. Changing browser data or using another browser/device may mean the settings need to be configured again. Keep access credentials private and request access from the tool administrator if needed.
 
+## Display
+
+- Supports light and dark themes.
+- Uses a responsive layout for desktop and mobile screens.
+- The footer is hidden when printing reports.
+
+## Use and attribution
+
+**FOR ATLAS MANUFACTURING CORPORATION EMPLOYEES ONLY — NOT FOR PUBLIC DISTRIBUTION**
+
+© 2026 Created and Developed by **Ezekiel Cunanan**.
+
+This application is an internal-use engineering tool. Its presence or branding should not be interpreted as a statement that it is a publicly released product.
