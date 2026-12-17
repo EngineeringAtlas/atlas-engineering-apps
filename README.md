@@ -67,6 +67,7 @@ Admin settings are stored in the browser and are separate from project JSON file
 
 - Supports light and dark themes.
 - Uses a responsive layout for desktop and mobile screens.
+- The website footer identifies the tool as intended for Atlas Manufacturing Corporation employees and credits its creator.
 - The footer is hidden when printing reports.
 
 ## Use and attribution
