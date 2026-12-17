@@ -933,6 +933,12 @@ body.dark { --wm-opacity: .05; --wm: url("data:image/webp;base64,UklGRs5eAABXRUJ
 @media print { #wm { display: none !important; } }
 body.pdf-export #wm { display: none; }
 </style>
+<style>
+#arooms td select { width: 100%; min-height: 32px; border: 0; background: transparent; color: inherit; font: inherit; text-align: center; text-align-last: center; cursor: pointer; }
+#arooms td select option { background: var(--card-bg); color: var(--text); }
+#arooms td select:has(option[value=""]:checked) { color: var(--muted); }
+#arooms td input::placeholder { color: var(--muted); opacity: 1; }
+</style>
 </head>
 <body>
 <div id="wm" aria-hidden="true"></div>
@@ -3996,7 +4002,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
   // AREA SUMMARY - rooms x (wall / ceiling / roof / slab) areas in m2, coloured by panel thickness.
   // Results are built only when CREATE AREA SUMMARY is pressed (typing in the room cards never re-renders them).
   const Ar = (() => {
-    const TYPES = ["WALL", "CEILING", "ROOF", "SLAB"]; const LBL = { WALL: "Wall", CEILING: "Ceiling", ROOF: "Roof", SLAB: "Slab" };
+    const TYPES = ["WALL", "CEILING", "SLAB", "ROOF"]; const LBL = { WALL: "Wall", CEILING: "Ceiling", ROOF: "Roof", SLAB: "Slab" };
     const THS = ["25", "50", "75", "100", "150"];
     const STY = {
       "25": ["#F8CBAD", "#C55A11", "#843C0C"], "50": ["#F4A090", "#C0392B", "#A52A1A"], "75": ["#BDD7EE", "#1F3864", "#1F3864"],
@@ -4005,7 +4011,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
     const K = ["t", "a", "th"]; const LASTC = K.length - 1; const blank = () => ({ t: "", a: "", th: "" });
     // a line counts as used once it has an area or thickness (the type alone is just the default label)
     const filled = r => String(r.a ?? "").trim() !== "" || String(r.th ?? "").trim() !== "";
-    const defRows = () => [{ t: "WALLS", a: "", th: "" }, { t: "SLAB", a: "", th: "" }]; // every room starts with these two lines
+    const defRows = () => [{ t: "WALL", a: "", th: "" }, { t: "SLAB", a: "", th: "" }]; // every room starts with these two lines
     const newRoom = () => ({ name: "", rows: defRows() });
     const num = v => { const n = parseFloat(String(v ?? "").replace(/,/g, "")); return isNaN(n) ? 0 : n; };
     // Every area prints with exactly 2 decimals, rounded UP (e.g. 12.3401 -> 12.35); toFixed(6) first removes floating-point noise
@@ -4014,6 +4020,10 @@ function cutPage(p, rows, logo, slabPage, thick) {
     // Type text -> WALL / CEILING / ROOF / SLAB (first letter is enough: "walls", "ceil", "R", "slab"); blank = WALL
     const parseType = v => { const c = String(v ?? "").trim().toUpperCase()[0]; return c === "C" ? "CEILING" : c === "R" ? "ROOF" : c === "S" ? "SLAB" : "WALL"; };
     const parseTh = v => { const m = String(v ?? "").match(/\d+/); return m && THS.includes(m[0]) ? m[0] : ""; };
+    // thickness choices allowed for each type; anything else is cleared
+    const thsFor = t => parseType(t) === "ROOF" ? ["25", "50"] : ["50", "75", "100", "150"];
+    const norm = r => { r.t = String(r.t ?? "").trim() ? parseType(r.t) : ""; const th = parseTh(r.th); r.th = thsFor(r.t).includes(th) ? th : ""; };
+    const pick = (j, k, val, opts, label) => `<select data-r="${j}" data-c="${k}" aria-label="${label}"><option value="">${label}</option>${opts.map(o => `<option value="${o}"${o === val ? " selected" : ""}>${o}</option>`).join("")}</select>`;
     const cleanRow = w => ({ t: String(w.t ?? ""), a: String(w.a ?? ""), th: String(w.th ?? "") });
     function fix() {
       const a = S.a || {}; let rooms = null;
@@ -4035,10 +4045,12 @@ function cutPage(p, rows, logo, slabPage, thick) {
       });
       const el = $("atot"); if (el) el.textContent = "Total area: " + f3(all) + " m²";
     }
-    const rowsHTML = (rm, i) => rm.rows.map((r, j) =>
+    const rowsHTML = (rm, i) => rm.rows.map((r, j) => (norm(r),
       `<tr><td class="rh" data-rh="${j}" title="Click to select the whole row">${j + 1}</td>` +
-      K.map((k, c) => `<td><input data-r="${j}" data-c="${k}"${k === "t" ? ' list="atd"' : k === "th" ? ' list="athd"' : ' inputmode="decimal"'} placeholder="${["TYPE", "AREA", "THICKNESS"][c]}" value="${esc(r[k])}"></td>`).join("") +
-      `<td><button data-del="${j}" type="button" style="border:0">×</button></td></tr>`).join("");
+      `<td>${pick(j, "t", r.t, TYPES, "TYPE")}</td>` +
+      `<td><input data-r="${j}" data-c="a" inputmode="decimal" placeholder="AREA" value="${esc(r.a)}"></td>` +
+      `<td>${pick(j, "th", r.th, thsFor(r.t), "THICKNESS")}</td>` +
+      `<td><button data-del="${j}" type="button" style="border:0">×</button></td></tr>`)).join("");
     const roomHTML = (rm, i) => `<div class="card np room" data-room="${i}" tabindex="-1">
       <div class="room-h"><input class="rn" data-rn="1" type="text" placeholder="Room Name" value="${esc(rm.name)}"><span class="rt"></span><button type="button" data-delroom="1" title="Delete this room" style="border:0">×</button></div>
       <table><thead><tr><th style="width:30px" data-hc="all" title="Select all">#</th><th data-hc="0" title="Click to select the whole column">Type</th><th data-hc="1" title="Click to select the whole column">Area (m²)</th><th data-hc="2" title="Click to select the whole column">Thickness (mm)</th><th style="width:34px"></th></tr></thead>
@@ -4139,9 +4151,10 @@ function cutPage(p, rows, logo, slabPage, thick) {
       const i = roomIdx(e.target); if (i < 0) return; const d = e.target.dataset; const rm = S.a.rooms[i];
       if (d.rn) { rm.name = e.target.value; return; }
       if (d.r == null) return; rm.rows[d.r][d.c] = e.target.value; totals();
+      if (d.c === "t") { renderRows(i); const sel = roomEl(i).querySelector(`[data-r="${d.r}"][data-c="t"]`); if (sel) sel.focus(); return; } // thickness list follows the type
       // typing in the last row opens a new empty row below it
       if (Number(d.r) === rm.rows.length - 1 && d.c !== "t" && String(e.target.value).trim() !== "") {
-        const pos = e.target.selectionStart; renderRows(i); const inp = roomEl(i).querySelector(`input[data-r="${d.r}"][data-c="${d.c}"]`);
+        const pos = e.target.selectionStart; renderRows(i); const inp = roomEl(i).querySelector(`[data-r="${d.r}"][data-c="${d.c}"]`);
         if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (x) {} }
       }
     });
@@ -4174,7 +4187,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
     root.addEventListener("mousedown", e => {
       const d = e.target.dataset; if (d.r == null) return; const i = roomIdx(e.target); const r = Number(d.r), c = K.indexOf(d.c);
       if (e.shiftKey && ANCHOR && ANCHOR.ri === i) { e.preventDefault(); setSel(i, ANCHOR.r, ANCHOR.c, r, c); focusSurface(i); return; }
-      ANCHOR = { ri: i, r, c }; DRAG = true; if (SEL) clearSel();
+      ANCHOR = { ri: i, r, c }; DRAG = e.target.tagName !== "SELECT"; if (SEL) clearSel();
     });
     root.addEventListener("mouseover", e => {
       if (!DRAG || !ANCHOR) return; const d = e.target.dataset; if (d.r == null || roomIdx(e.target) !== ANCHOR.ri) return; const r = Number(d.r), c = K.indexOf(d.c);
@@ -4194,7 +4207,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
     $("asmp").onclick = () => {
       const rm = (name, ...rows) => ({ name, rows: rows.map(r => ({ t: r[0], a: r[1], th: r[2] })) });
       S.a.rooms = [
-        rm("MEAT CHILLER", ["WALLS", "34.50", "75"], ["SLAB", "13.20", "75"]), rm("GENERAL FREEZER", ["WALLS", "79.35", "100"], ["SLAB", "34.60", "100"]),
+        rm("MEAT CHILLER", ["WALL", "34.50", "75"], ["SLAB", "13.20", "75"]), rm("GENERAL FREEZER", ["WALL", "79.35", "100"], ["SLAB", "34.60", "100"]),
         rm("CEILING", ["CEILING", "76.79", "100"], ["SLAB", "", ""])
       ]; render();
     };
