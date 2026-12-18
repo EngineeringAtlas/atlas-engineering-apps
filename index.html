@@ -2294,7 +2294,7 @@ function listHTML(R, p, logo, t) {
   const sh = chooseStackLayout(ts, R.stacking, R.maxTotalPCS, PL_FONTS_ONE_PAGE, PL_PAGE_HEIGHT_PX - fixed); const head = title =>
     (logo ? `<img class="logo" style="height:${LOGO_PX}px" src="${logo}">` : "") +
     `<div class="plt">${title}</div>`; const il = (a, b, c, e, col, big, edL, edR) =>
-    `<div class="il${big ? " big" : ""}"><b>${a}</b><span${edL ? ` data-ed="${edL}"` : ""}>${esc(b)}</span><b class="r">${c}</b><span${edR ? ` data-ed="${edR}"` : ""}${col ? ` style="color:${col};font-weight:700"` : ""}>${esc(e)}</span></div>`;
+    `<div class="il${big ? " big" : ""}"><b>${a}</b><span${edL ? ` data-ed="${edL}"` : ""}${a ? "" : ' style="border:0"'}>${esc(b)}</span><b class="r">${c}</b><span${edR ? ` data-ed="${edR}"` : ""}${col ? ` style="color:${col};font-weight:700"` : ""}>${esc(e)}</span></div>`;
   const gap = '<div style="height:6px"></div>'; const info =
     il("Customer:", p.customer, "Truck No.:", t, null, true, "txt", "txt") +
     il("Project:", p.project, "Truck Type:", type, null, true, "txt", "txt") +
