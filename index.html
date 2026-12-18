@@ -2146,7 +2146,7 @@ function chooseStackLayout(truckStacks, stacking, maxTotalPCS, fonts, availableP
   let fallback = null;
   for (let f = 0; f < fonts.length; f++) {
     for (let p = 0; p < PL_STACKS_PER_ROW_OPTIONS.length; p++) {
-      for (let c = 0; c < 2; c++) {
+      for (let c = 0; c < 1; c++) { // single-column text only; the font / stacks-per-row shrink to fit instead of using two columns
         const plan = buildStackLayoutPlan(truckStacks, stacking, maxTotalPCS, PL_STACKS_PER_ROW_OPTIONS[p], fonts[f], c === 1);
         if (plan.height <= availablePx) { return { plan, fits: true }; }
         if (fonts[f] === PL_FALLBACK_FONT && (!fallback || plan.height < fallback.height)) { fallback = plan; }
@@ -3375,16 +3375,17 @@ function cutPage(p, rows, logo, slabPage, thick) {
       return Math.round(n);
     }
     // Combined-panel limits by type category: APU (slab, 1.00 m) is packed up to the thickness maximum and
-    // prefers 4 m up to that maximum (a combined slab under 4 m is avoided; it only happens when unavoidable);
+    // prefers 5 m up to that maximum; 4-5 m is acceptable, and under 4 m is a last resort (only when no choice);
     // AWP/ACP (1.15 m) and ARP (1.00 m) combine per length within 2.5-13m, preferring 4-7m.
     const SLAB_MAX_MM = { 150: 11850, 100: 8000, 75: 6000, 50: 6000 };
     function combineLimits(th, cat) {
-      if (cat === "APU") { const mx = SLAB_MAX_MM[th] || 6000; return { slab: true, maxMm: mx, minMm: 4000, prefLow: 4000, prefHigh: mx }; }
+      if (cat === "APU") { const mx = SLAB_MAX_MM[th] || 6000; return { slab: true, maxMm: mx, minMm: 4000, prefLow: 5000, prefHigh: mx }; }
       return { slab: false, maxMm: 13000, minMm: 2500, prefLow: 4000, prefHigh: 7000 };
     }
+    const outCost = kind => kind === "low" ? 1000 : kind === "ok" ? 1 : 0; // panels outside the preferred range; slab under 4 m weighs far more
     function binKind(sum, lim) {
       if (sum > lim.maxMm) return "invalid";
-      if (!lim.slab && sum < lim.minMm) return "invalid";
+      if (sum < lim.minMm) return lim.slab ? "low" : "invalid"; // slab under 4 m is allowed, but only as a last resort
       if (sum >= lim.prefLow && sum <= lim.prefHigh) return "pref";
       return "ok";
     }
@@ -3427,7 +3428,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
           const cur = {
             invalid: (kind === "invalid" ? 1 : 0) + suf.invalid,
             pref: (kind === "pref" ? 1 : 0) + suf.pref,
-            outside: (kind === "ok" ? 1 : 0) + suf.outside,
+            outside: outCost(kind) + suf.outside,
             bins: 1 + suf.bins,
             minSum: Math.min(sum, suf.minSum),
             distinctSum: cand.filter(c => c > 0).length + suf.distinctSum,
@@ -3507,7 +3508,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
               for (const cd of cands) {
                 const kind = binKind(cd.sum, lim);
                 const ninv = invU + (kind === "invalid" ? 1 : 0);
-                const nout = outU + (kind === "ok" ? 1 : 0);
+                const nout = outU + outCost(kind);
                 if (ninv > rootScore.invalid) continue;
                 if (nout > rootScore.outside) continue;
                 if (binsU + 1 > rootScore.bins) continue;
