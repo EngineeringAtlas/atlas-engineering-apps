@@ -3374,17 +3374,18 @@ function cutPage(p, rows, logo, slabPage, thick) {
       if (/m$/.test(s) && !/mm$/.test(s)) return Math.round(n * 1000);
       return Math.round(n);
     }
-    // Combined-panel limits by type category: APU (slab, 1.00 m) is packed under the thickness maximum;
+    // Combined-panel limits by type category: APU (slab, 1.00 m) is packed up to the thickness maximum and
+    // prefers 4 m up to that maximum (a combined slab under 4 m is avoided; it only happens when unavoidable);
     // AWP/ACP (1.15 m) and ARP (1.00 m) combine per length within 2.5-13m, preferring 4-7m.
     const SLAB_MAX_MM = { 150: 11850, 100: 8000, 75: 6000, 50: 6000 };
     function combineLimits(th, cat) {
-      if (cat === "APU") return { slab: true, maxMm: SLAB_MAX_MM[th] || 6000, minMm: 0, prefLow: 0, prefHigh: 0 };
+      if (cat === "APU") { const mx = SLAB_MAX_MM[th] || 6000; return { slab: true, maxMm: mx, minMm: 4000, prefLow: 4000, prefHigh: mx }; }
       return { slab: false, maxMm: 13000, minMm: 2500, prefLow: 4000, prefHigh: 7000 };
     }
     function binKind(sum, lim) {
       if (sum > lim.maxMm) return "invalid";
       if (!lim.slab && sum < lim.minMm) return "invalid";
-      if (!lim.slab && sum >= lim.prefLow && sum <= lim.prefHigh) return "pref";
+      if (sum >= lim.prefLow && sum <= lim.prefHigh) return "pref";
       return "ok";
     }
     // Exact partition search (used when the count state space is small enough): finds the best set of
@@ -3401,11 +3402,8 @@ function cutPage(p, rows, logo, slabPage, thick) {
       const better = (a, b) => {
         if (!b) return true;
         if (a.invalid !== b.invalid) return a.invalid < b.invalid;
-        if (lim.slab) { if (a.bins !== b.bins) return a.bins < b.bins; }
-        else {
-          if (a.outside !== b.outside) return a.outside < b.outside;
-          if (a.bins !== b.bins) return a.bins < b.bins;
-        }
+        if (a.outside !== b.outside) return a.outside < b.outside; // panels outside the preferred range (slab: under 4 m)
+        if (a.bins !== b.bins) return a.bins < b.bins;
         if (a.distinctSum !== b.distinctSum) return a.distinctSum > b.distinctSum;
         if (a.sameLen !== b.sameLen) return a.sameLen > b.sameLen;
         if (a.sumSq !== b.sumSq) return a.sumSq < b.sumSq;
@@ -3429,7 +3427,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
           const cur = {
             invalid: (kind === "invalid" ? 1 : 0) + suf.invalid,
             pref: (kind === "pref" ? 1 : 0) + suf.pref,
-            outside: (!lim.slab && kind === "ok" ? 1 : 0) + suf.outside,
+            outside: (kind === "ok" ? 1 : 0) + suf.outside,
             bins: 1 + suf.bins,
             minSum: Math.min(sum, suf.minSum),
             distinctSum: cand.filter(c => c > 0).length + suf.distinctSum,
@@ -3481,7 +3479,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
               const suf = solve(rem);
               if (!suf) return null;
               if (invU + suf.invalid > rootScore.invalid) return null;
-              if (!lim.slab && outU + suf.outside > rootScore.outside) return null;
+              if (outU + suf.outside > rootScore.outside) return null;
               if (binsU + suf.bins > rootScore.bins) return null;
               const key2 = rem.join(",") + "|" + [...used].sort((a, b) => a - b).join(",") + "|" + invU + "|" + outU + "|" + binsU;
               if (dead.has(key2)) return null;
@@ -3509,9 +3507,9 @@ function cutPage(p, rows, logo, slabPage, thick) {
               for (const cd of cands) {
                 const kind = binKind(cd.sum, lim);
                 const ninv = invU + (kind === "invalid" ? 1 : 0);
-                const nout = outU + (!lim.slab && kind === "ok" ? 1 : 0);
+                const nout = outU + (kind === "ok" ? 1 : 0);
                 if (ninv > rootScore.invalid) continue;
-                if (!lim.slab && nout > rootScore.outside) continue;
+                if (nout > rootScore.outside) continue;
                 if (binsU + 1 > rootScore.bins) continue;
                 const nused = new Set(used); nused.add(cd.sum);
                 if (nused.size > K) continue;
@@ -3541,7 +3539,6 @@ function cutPage(p, rows, logo, slabPage, thick) {
         const distinct = cand.filter(c => c > 0).length;
         const pairs = cand.reduce((s, c) => s + c * (c - 1) / 2, 0);
         let weighted = 0; cand.forEach((c, i) => { weighted += c * (n - i); });
-        if (lim.slab) return [sum, distinct, pairs, weighted];
         const kind = binKind(sum, lim);
         const rank = kind === "pref" ? 2 : kind === "ok" ? 1 : 0;
         const remAfter = totalRem - sum;
