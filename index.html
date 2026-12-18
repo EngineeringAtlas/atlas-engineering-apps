@@ -1360,6 +1360,14 @@ function getStackThickness(stack) {
 }
 // Panel type checkbox is now APU (was SLAB, then APS - both still recognised). Truck plan / stack layout still show SLAB; "SLAB", "APS" or "APU" typed in a thickness cell all work.
 function ptTokens(v) { return String(v || "").toUpperCase().split(/[^A-Z]+/).filter(Boolean).map(x => (x === "SLAB" || x === "APS" ? "APU" : x)); }
+// Default-thickness choices by panel type: ARP 25 / 50 (default 50); AWP / ACP 50-150; APU (slab) 50-150; nothing ticked = all.
+function thAllowed(types) {
+  const on = Array.isArray(types) ? types.map(x => String(x).toUpperCase()) : ptTokens(types);
+  if (on.includes("ARP")) return { vals: ["25", "50"], def: "50", slab: false };
+  const apuOnly = on.length === 1 && on[0] === "APU";
+  if (apuOnly || on.includes("AWP") || on.includes("ACP")) return { vals: ["50", "75", "100", "150"], def: "75", slab: apuOnly };
+  return { vals: ["25", "50", "75", "100", "150"], def: "75", slab: false };
+}
 const SLAB_TAG = " (SLAB)"; // truck plan / stack layout keep the word SLAB
 function parseSlabFlag(value) { if (value === null || value === undefined) return false; return /slab|aps|apu/i.test(String(value)); }
 function getStackSlabInfo(stack) {
@@ -2280,7 +2288,7 @@ function listHTML(R, p, logo, t) {
   const type = (R.truckType || "Truck") + "\n" + format2(R.truckLength) + "m × " + format2(R.truckWidth) + "m × " + format2(R.truckHeight) + "m";
   const n = Math.max(PL_TABLE_MIN_ROWS, d.rows.length); const img = logo ? LOGO_PX : 0; const ws = panelWidths(p);
   const skin = pre => skinWidths(p).map(w => pre + skinWidth(w) + "mm").join(" & "); const hasSkin = skinsApply(p);
-  const inner = hasSkin ? skin(p.inSkin === "A" ? "Alu. Kraft x " : p.inSkin + "mm x ") : ""; const outer = hasSkin ? skin(p.outSkin + "mm x ") : "";
+  const inner = hasSkin ? skin(p.inSkin === "A" ? "Alu. Kraft x " : p.inSkin + "mm x ") : "Paper Kraft"; const outer = hasSkin ? skin(p.outSkin + "mm x ") : "Paper Kraft"; // APU only = paper kraft skins
   const fixed = img + PL_H.title + PL_H.gap + 3 * INFO_PX + PL_H.gap + 4 * PL_ROW_PX + PL_H.gap +
     PL_H.tableHead + n * PL_ROW_PX + PL_H.gap + 2 * PL_H.total + PL_H.gap + PL_H.stackHead;
   const sh = chooseStackLayout(ts, R.stacking, R.maxTotalPCS, PL_FONTS_ONE_PAGE, PL_PAGE_HEIGHT_PX - fixed); const head = title =>
@@ -2350,8 +2358,8 @@ function cutPage(p, rows, logo, slabPage, thick) {
     `<div class="il${big ? " big" : ""}"><b>${a}</b><span${a ? "" : ' style="border:0"'}>${esc(b ?? "")}</span><b class="r">${c}</b><span${!c ? ' style="border:0"' : col ? ` style="color:${col};font-weight:700"` : ""}>${esc(e ?? "")}</span></div>`;
   const gap = '<div style="height:6px"></div>'; const skin = pre => skinWidths(p).map(w => pre + skinWidth(w) + "mm").join(" & ");
   const hasSkin = skinsApply(p);
-  const inner = slabPage ? "PAPER KRAFT" : hasSkin ? skin(p.inSkin === "A" ? "Alu. Kraft x " : p.inSkin + "mm x ") : "";
-  const outer = slabPage ? "PAPER KRAFT" : hasSkin ? skin(p.outSkin + "mm x ") : "";
+  const inner = slabPage ? "Paper Kraft" : hasSkin ? skin(p.inSkin === "A" ? "Alu. Kraft x " : p.inSkin + "mm x ") : "";
+  const outer = slabPage ? "Paper Kraft" : hasSkin ? skin(p.outSkin + "mm x ") : "";
   const thText = Object.keys(ths).map(Number).sort((a, b) => a - b).map(x => x + "mm").join(" & "); let tr = ""; let tq = 0; let tlm = 0;
   lens.forEach(r => { tq += r.q; tlm += r.q * r.len / 1000; });
   const rowsHTML = list => list.map(r => `<div>${r.q}</div><div>${r.len}</div><div>${f2(r.q * r.len / 1000)}</div>`).join("");
@@ -2468,7 +2476,12 @@ function cutPage(p, rows, logo, slabPage, thick) {
   };
   const skinState = () => {
     const off = !skinsApply(S.p);
-    ["inSkin", "outSkin"].forEach(k => { const el = document.querySelector(`[data-k="${k}"]`); if (el) el.disabled = off; });
+    ["inSkin", "outSkin"].forEach(k => {
+      const el = document.querySelector(`[data-k="${k}"]`); if (!el) return; el.disabled = off;
+      let pk = el.querySelector("option[data-pk]"); // APU only: the skin fields read Paper Kraft (the saved skin values are kept)
+      if (off && !pk) { pk = document.createElement("option"); pk.dataset.pk = "1"; pk.value = "__pk"; pk.textContent = "Paper Kraft"; el.appendChild(pk); }
+      if (off) el.value = "__pk"; else { if (pk) pk.remove(); el.value = String(S.p[k] ?? ""); }
+    });
   };
   function applyTruckPreset(type) {
     S.p.truckType = type; const g = CFG.get; if (type === "10 Wheeler") Object.assign(S.p, { L: g("t.L10"), W: g("t.W10"), H: g("t.H10") });
@@ -2487,10 +2500,11 @@ function cutPage(p, rows, logo, slabPage, thick) {
         return `<label>${f[1]}<select data-k="${f[0]}">${opts.map(o => `<option value="${esc(o[0])}"${cur === o[0] ? " selected" : ""}>${esc(o[1])}</option>`).join("")}</select></label>`;
       }
       if (["truckType", "T", "stacking", "paired", "prep", "chk"].includes(f[0])) {
-        const opts = (f[0] === "T" || f[0] === "prep" || f[0] === "chk") ? ["", ...f[2]] : f[2];
+        const ta = f[0] === "T" ? thAllowed(S.p.ptype) : null; const curT = String(S.p.T ?? "");
+        const opts = f[0] === "T" ? ["", ...ta.vals, ...(curT !== "" && !ta.vals.includes(curT) ? [curT] : [])] : (f[0] === "prep" || f[0] === "chk") ? ["", ...f[2]] : f[2];
         const customField = (f[0] === "prep" || f[0] === "chk") && S.p[f[0]] === "Custom";
         const customKey = f[0] === "prep" ? "prepCustom" : "chkCustom";
-        return `<label>${f[1]}<select data-k="${f[0]}">${opts.map(o => `<option value="${o}"${String(S.p[f[0]] ?? "") === String(o) ? " selected" : ""}>${o === "" ? "-Select-" : o}</option>`).join("")}</select>${(f[0] === "prep" || f[0] === "chk") ? `<input data-k="${customKey}" ${customField ? "" : "style=\"display:none\""} placeholder="Enter name / initials" value="${esc(S.p[customKey] || "")}">` : ""}</label>`;
+        return `<label>${f[1]}<select data-k="${f[0]}">${opts.map(o => `<option value="${o}"${String(S.p[f[0]] ?? "") === String(o) ? " selected" : ""}>${o === "" ? "-Select-" : (ta && ta.slab ? o + " SLAB" : o)}</option>`).join("")}</select>${(f[0] === "prep" || f[0] === "chk") ? `<input data-k="${customKey}" ${customField ? "" : "style=\"display:none\""} placeholder="Enter name / initials" value="${esc(S.p[customKey] || "")}">` : ""}</label>`;
       }
       return `<label>${f[1]}<input data-k="${f[0]}" placeholder="${PH[f[0]] || ""}" value="${esc(S.p[f[0]])}"></label>`;
     }).join("");
@@ -2505,6 +2519,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
           const arp = checks.find(x => x.dataset.pt === "ARP"); if (arp) arp.checked = false;
         }
         S.p.ptype = checks.filter(x => x.checked).map(x => x.dataset.pt).join(" & "); skinState(); hint();
+        { const ta = thAllowed(S.p.ptype); if (String(S.p.T ?? "").trim() !== "" && !ta.vals.includes(String(S.p.T))) S.p.T = ta.def; fields("fs", SET); } // default thickness follows the panel type
         $("pwv").textContent = "Panel width: " + panelWidths(S.p).map(w => Math.round(w * 1000) + "mm").join(" & "); rowsUI(); save(); return;
       }
       if (!t.dataset.k) return; if (t.dataset.k === "truckType") { applyTruckPreset(t.value); fields("fs", SET); hint(); save(); return; }
@@ -3806,8 +3821,8 @@ function cutPage(p, rows, logo, slabPage, thick) {
       if (cth) {
         const typesNow = S.c.types || [];
         const apuOnly = typesNow.length === 1 && typesNow[0] === "APU";
-        const allowed = apuOnly ? ["50", "75", "100", "150"] : typesNow.includes("ARP") ? ["25", "50"] : ["25", "50", "75", "100", "150"];
-        if (!allowed.includes(S.c.th)) S.c.th = apuOnly ? "75" : "25";
+        const ta = thAllowed(typesNow); const allowed = ta.vals;
+        if (!allowed.includes(S.c.th)) S.c.th = ta.def;
         cth.innerHTML = allowed.map(v => `<option value="${v}"${String(S.c.th) === v ? " selected" : ""}>${apuOnly ? v + " SLAB" : v}</option>`).join("");
       }
       const el = $("cspec");
