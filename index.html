@@ -114,6 +114,9 @@ td input:focus { outline: 2px solid #2cc68a; outline-offset: -2px; }
 .sc {
   border: 1px solid #000000; font-weight: 700; white-space: pre-wrap; text-align: center; display: flex; align-items: center; justify-content: center; overflow: hidden;
 }
+.sc [data-ed="stack"] { display: block; text-align: center; }
+.c2g { display: grid; grid-template-columns: auto auto; column-gap: 20px; justify-content: center; margin: 1em 0; }
+.c2g > div { text-align: center; }
 .sc.mono { font-family: "Courier New", monospace; white-space: pre; text-align: left; justify-content: flex-start; }
 .pg.editing [data-ed] { outline: 1px dashed #0b5cab; background: rgba(11, 92, 171, 0.06); cursor: text; border-radius: 2px; }
 .pg.editing [data-ed]:focus { outline: 2px solid #0b5cab; background: #eef6ff; }
@@ -2022,7 +2025,7 @@ function formatInteger(value) { return Number(value).toLocaleString("en-US", { m
 const PL_SHEET_PREFIX = "TRUCK PACKING LIST"; const PL_LAYOUT_SUFFIX = " LAYOUT"; const PL_GRID_COLS = 12; const PL_GRID_COL_PX = 50;
 const PL_SIDE_COL_PX = 40; const PL_FRONT_COL = 1; const PL_FIRST_GRID_COL = 2; const PL_LAST_GRID_COL = PL_GRID_COLS + 1;
 const PL_REAR_COL = PL_GRID_COLS + 2; const PL_TOTAL_COLS = PL_GRID_COLS + 2; const PL_PAGE_HEIGHT_PX = 940;
-const PL_STACKS_PER_ROW_OPTIONS = [4, 3, 2, 1]; const PL_TWO_COL_GAP = 4; const PL_MONO_FONT = "Courier New"; const PL_MONO_CHAR_EM = 0.82;
+const PL_TWO_COL_MIN_LEVELS = 30; const PL_STACKS_PER_ROW_OPTIONS = [4, 3, 2, 1]; const PL_TWO_COL_GAP = 4; const PL_MONO_FONT = "Courier New"; const PL_MONO_CHAR_EM = 0.82;
 const PL_FONTS_ONE_PAGE = [11]; const PL_FONTS_OWN_PAGE = [12, 11]; const PL_FALLBACK_FONT = 11; const PL_TABLE_MIN_ROWS = 5; const PL_ROW_PX = 25;
 const PL_LANE_LABEL_PX = 20; const PL_EMPTY_LANE_PX = 36; const PL_STACK_ROW_MIN_PX = 64;
 const PL_PAGE_WIDTH_PX = PL_GRID_COLS * PL_GRID_COL_PX + 2 * PL_SIDE_COL_PX;
@@ -2118,7 +2121,11 @@ function buildTwoColumnStackText(stack, maxTotalPCS, maxChars) {
         : left[i])
     );
   }
-  lines.push("", indent + total, indent + vertical); return lines.join("\n");
+  lines.push("", indent + total, indent + vertical); return { text: lines.join("\n"), title, left, right, total, vertical };
+}
+function twoColHTML(c) {
+  const col = a => `<div>${a.map(esc).join("<br>")}</div>`;
+  return `<div>${esc(c.title)}</div><div class="c2g">${col(c.left)}${col(c.right)}</div><div>${esc(c.total)}</div><div>${esc(c.vertical)}</div>`;
 }
 function buildStackLayoutPlan(truckStacks, stacking, maxTotalPCS, perRow, font, twoCol) {
   const layout = []; let height = 0;
@@ -2133,19 +2140,19 @@ function buildStackLayoutPlan(truckStacks, stacking, maxTotalPCS, perRow, font, 
     if (laneStacks.length === 0) { layout.push({ type: "empty", px: PL_EMPTY_LANE_PX }); height += PL_EMPTY_LANE_PX; return; }
     splitIntoBalancedRows(laneStacks, perRow).forEach(rowStacks => {
       const widths = distributeGridCols(rowStacks.length, PL_GRID_COLS); const texts = rowStacks.map(s => buildStackCellText(s, maxTotalPCS));
-      const families = rowStacks.map(() => ""); const heights = texts.map((text, i) => estimateTextHeightPx(text, widths[i] * PL_GRID_COL_PX, font));
+      const families = rowStacks.map(() => ""); const cols = rowStacks.map(() => null); const heights = texts.map((text, i) => estimateTextHeightPx(text, widths[i] * PL_GRID_COL_PX, font));
       if (twoCol) {
         const converted = rowStacks.map(() => false);
         for (;;) {
-          let tallest = 0; heights.forEach((h, i) => { if (h > heights[tallest]) tallest = i; }); if (converted[tallest]) break;
+          let tallest = -1; heights.forEach((h, i) => { if (rowStacks[i].levels.length > PL_TWO_COL_MIN_LEVELS && (tallest < 0 || h > heights[tallest])) tallest = i; }); if (tallest < 0 || converted[tallest]) break; // only very tall stacks use two columns
           const widthPx = widths[tallest] * PL_GRID_COL_PX; const maxChars = Math.floor(Math.max(10, widthPx - 10) / (font * PL_MONO_CHAR_EM));
           const text2 = buildTwoColumnStackText(rowStacks[tallest], maxTotalPCS, maxChars); if (!text2) break;
-          const height2 = estimateTextHeightPx(text2, widthPx, font); if (height2 >= heights[tallest]) break; texts[tallest] = text2;
-          families[tallest] = PL_MONO_FONT; heights[tallest] = height2; converted[tallest] = true;
+          const height2 = estimateTextHeightPx(text2.text, widthPx, font); if (height2 >= heights[tallest]) break; texts[tallest] = text2.text; cols[tallest] = text2;
+          heights[tallest] = height2; // same font as the other stacks; the two columns are drawn as a centered grid converted[tallest] = true;
         }
       }
       const px = Math.max(PL_STACK_ROW_MIN_PX, Math.max.apply(null, heights));
-      layout.push({ type: "stacks", stacks: rowStacks, widths, texts, families, px }); height += px;
+      layout.push({ type: "stacks", stacks: rowStacks, widths, texts, families, cols, px }); height += px;
     });
   });
   return { layout, height, font, perRow };
@@ -2154,8 +2161,8 @@ function chooseStackLayout(truckStacks, stacking, maxTotalPCS, fonts, availableP
   let fallback = null;
   for (let f = 0; f < fonts.length; f++) {
     for (let p = 0; p < PL_STACKS_PER_ROW_OPTIONS.length; p++) {
-      for (let c = 0; c < 1; c++) { // single-column text only; the font / stacks-per-row shrink to fit instead of using two columns
-        const plan = buildStackLayoutPlan(truckStacks, stacking, maxTotalPCS, PL_STACKS_PER_ROW_OPTIONS[p], fonts[f], c === 1);
+      for (let c = 0; c < 1; c++) { // single column for normal stacks; stacks with more than PL_TWO_COL_MIN_LEVELS levels are split in two columns
+        const plan = buildStackLayoutPlan(truckStacks, stacking, maxTotalPCS, PL_STACKS_PER_ROW_OPTIONS[p], fonts[f], true);
         if (plan.height <= availablePx) { return { plan, fits: true }; }
         if (fonts[f] === PL_FALLBACK_FONT && (!fallback || plan.height < fallback.height)) { fallback = plan; }
       }
@@ -2268,7 +2275,7 @@ function layoutHTML(plan, R) {
       rows += `<div class="ll em" style="height:${e.px}px"><span data-ed="txt">NO STACKS</span></div>`;
     } else {
       rows += `<div class="sr" style="min-height:${e.px}px">` +
-        e.stacks.map((s, i) => `<div class="sc${e.families[i] ? " mono" : ""}" style="width:${e.widths[i] * PL_GRID_COL_PX}px;font-size:${plan.font}px;background:${getStackFillColor(s, R.maxTotalPCS, R.stacks)}"><span data-ed="stack">${esc(e.texts[i])}</span></div>`).join("") +
+        e.stacks.map((s, i) => `<div class="sc${e.families[i] ? " mono" : ""}" style="width:${e.widths[i] * PL_GRID_COL_PX}px;font-size:${plan.font}px;background:${getStackFillColor(s, R.maxTotalPCS, R.stacks)}"><span data-ed="stack">${e.cols && e.cols[i] ? twoColHTML(e.cols[i]) : esc(e.texts[i])}</span></div>`).join("") +
         `</div>`;
     }
   });
