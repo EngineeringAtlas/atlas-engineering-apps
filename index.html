@@ -3856,12 +3856,18 @@ function cutPage(p, rows, logo, slabPage, thick) {
     const pasteBlock = (txt, r0, c0) => {
       const lines = txt.replace(/\r/g, "").split("\n"); while (lines.length && lines[lines.length - 1].trim() === "") lines.pop();
       lines.forEach(line => {
+        // text lines like  2.305M × 1.150M × 100MM = 3 PCS.  (same as the Truck Plan) -> Qty, Length (mm), Thickness
+        const pa = line.match(/^\s*([\d.]+)/), pb = line.match(/(\d+)\s*PCS/i);
+        if (pa && pb && /m/i.test(line)) {
+          while (S.c.rows.length <= r0) S.c.rows.push(blank());
+          const row = S.c.rows[r0++]; row.q = pb[1]; row.l = String(Math.round(Number(pa[1]) * 1000)); row.t = textMM(line); return;
+        }
         const cells = line.split("\t").map(v => v.trim()); const up = cells.map(v => v.toUpperCase());
         if (cells.every(v => v === "") || (up.includes("QTY") && up.includes("LENGTH"))) return; // blank / header row
         while (S.c.rows.length <= r0) S.c.rows.push(blank()); cells.forEach((v, i) => { const k = K[c0 + i]; if (k) S.c.rows[r0][k] = v; }); r0++;
       });
     };
-    const isMulti = txt => /[\t\r\n]/.test(txt.replace(/[\r\n]+$/, ""));
+    const isMulti = txt => /[\t\r\n]/.test(txt.replace(/[\r\n]+$/, "")) || /PCS/i.test(txt);
     $("crows").addEventListener("paste", e => {
       const t = e.target; if (t.dataset.r == null) return; const txt = (e.clipboardData || window.clipboardData).getData("text");
       if (!isMulti(txt)) return; // single value: normal paste
@@ -3935,8 +3941,10 @@ function cutPage(p, rows, logo, slabPage, thick) {
     }));
     // paste while cells are selected: a single value fills the selection, a block starts at its top-left cell
     card.addEventListener("paste", e => {
-      if (!SEL || isField(e.target)) return; const txt = (e.clipboardData || window.clipboardData).getData("text"); e.preventDefault();
-      if (!isMulti(txt)) forSel((r, c) => { S.c.rows[r][K[c]] = txt.trim(); }); else pasteBlock(txt, SEL.r1, SEL.c1); SEL = null; renderRows();
+      if (isField(e.target)) return; const txt = (e.clipboardData || window.clipboardData).getData("text");
+      if (!SEL && !/PCS/i.test(txt)) return; e.preventDefault();
+      if (!SEL) { let r0 = S.c.rows.length; while (r0 > 0 && !filled(S.c.rows[r0 - 1])) r0--; pasteBlock(txt, r0, 0); } // nothing selected: add after the last filled row
+      else if (!isMulti(txt)) forSel((r, c) => { S.c.rows[r][K[c]] = txt.trim(); }); else pasteBlock(txt, SEL.r1, SEL.c1); SEL = null; renderRows();
       live();
     });
     $("cdel").onclick = () => {
