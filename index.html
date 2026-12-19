@@ -2300,7 +2300,7 @@ function listHTML(R, p, logo, t) {
   const type = (R.truckType || "Truck") + "\n" + format2(R.truckLength) + "m × " + format2(R.truckWidth) + "m × " + format2(R.truckHeight) + "m";
   const n = Math.max(PL_TABLE_MIN_ROWS, d.rows.length); const img = logo ? LOGO_PX : 0; const ws = panelWidths(p);
   const skin = pre => skinWidths(p).map(w => pre + skinWidth(w) + "mm").join(" & "); const hasSkin = skinsApply(p);
-  const inner = hasSkin ? skin(p.inSkin === "A" ? "Alu. Kraft x " : p.inSkin + "mm x ") : "Paper Kraft"; const outer = hasSkin ? skin(p.outSkin + "mm x ") : "Paper Kraft"; // APU only = paper kraft skins
+  const inner = hasSkin ? skin(p.inSkin === "A" && ptTokens(p.ptype).includes("ARP") ? "Alu. Kraft x " : (p.inSkin === "A" ? "0.4" : p.inSkin) + "mm x ") : "Paper Kraft"; const outer = hasSkin ? skin(p.outSkin + "mm x ") : "Paper Kraft"; // APU only = paper kraft skins; Alu. Kraft only under ARP
   const fixed = img + PL_H.title + PL_H.gap + 3 * INFO_PX + PL_H.gap + 4 * PL_ROW_PX + PL_H.gap +
     PL_H.tableHead + n * PL_ROW_PX + PL_H.gap + 2 * PL_H.total + PL_H.gap + PL_H.stackHead;
   const sh = chooseStackLayout(ts, R.stacking, R.maxTotalPCS, PL_FONTS_ONE_PAGE, PL_PAGE_HEIGHT_PX - fixed); const head = title =>
@@ -2390,7 +2390,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
     `<div class="il${big ? " big" : ""}"><b>${a}</b><span${a ? "" : ' style="border:0"'}>${esc(b ?? "")}</span><b class="r">${c}</b><span${!c ? ' style="border:0"' : col ? ` style="color:${col};font-weight:700"` : ""}>${esc(e ?? "")}</span></div>`;
   const gap = '<div style="height:6px"></div>'; const skin = pre => skinWidths(p).map(w => pre + skinWidth(w) + "mm").join(" & ");
   const hasSkin = skinsApply(p);
-  const inner = slabPage ? "Paper Kraft" : hasSkin ? skin(p.inSkin === "A" ? "Alu. Kraft x " : p.inSkin + "mm x ") : "";
+  const inner = slabPage ? "Paper Kraft" : hasSkin ? skin(p.inSkin === "A" && ptTokens(p.ptype).includes("ARP") ? "Alu. Kraft x " : (p.inSkin === "A" ? "0.4" : p.inSkin) + "mm x ") : "";
   const outer = slabPage ? "Paper Kraft" : hasSkin ? skin(p.outSkin + "mm x ") : "";
   const thText = Object.keys(ths).map(Number).sort((a, b) => a - b).map(x => x + "mm").join(" & "); let tr = ""; let tq = 0; let tlm = 0;
   lens.forEach(r => { tq += r.q; tlm += r.q * r.len / 1000; });
@@ -2463,7 +2463,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
     ["customer", "Customer"], ["project", "Project"], ["location", "Location"], ["date", "Date"], ["ptype", "Panel type"],
     ["prep", "Prepared by", ["E.C.", "A.K.M.", "B.N.D.B.", "Custom"]], ["chk", "Checked by", ["E.C.", "A.K.M.", "B.N.D.B.", "Custom"]],
     ["po", "PO no."], ["outSkin", "Outer skin (mm)", [["0.4", "0.40"], ["0.5", "0.50"], ["0.6", "0.60"]]],
-    ["inSkin", "Inner skin (mm / Alu. Kraft)", [["0.4", "0.40"], ["0.5", "0.50"], ["0.6", "0.60"], ["A", "Alu. Kraft"]]]
+    ["inSkin", "Inner skin (mm / Alu. Kraft)", [["0.4", "0.40"], ["0.5", "0.50"], ["0.6", "0.60"]]] // Alu. Kraft is offered only for ARP (see fields()/skinState())
   ];
   const SAMPLE = [[80, 3000, "100"], [60, 3000, "75"]];
   const textMM = line => {
@@ -2507,12 +2507,18 @@ function cutPage(p, rows, logo, slabPage, thick) {
     return `<div class="pt" style="grid-column:1/-1">Panel type<div class="cb">${PTYPES.map(t => `<label class="ck"><input type="checkbox" data-pt="${t}"${on.includes(t) ? " checked" : ""}>${t}</label>`).join("")}<span id="pwv" style="color:var(--muted);font-size:12px;margin-left:8px">Panel width: ${panelWidths(S.p).map(w => Math.round(w * 1000) + "mm").join(" & ")}</span></div></div>`;
   };
   const skinState = () => {
-    const off = !skinsApply(S.p);
+    const off = !skinsApply(S.p); const arpOn = ptTokens(S.p.ptype).includes("ARP");
     ["inSkin", "outSkin"].forEach(k => {
       const el = document.querySelector(`[data-k="${k}"]`); if (!el) return; el.disabled = off;
       let pk = el.querySelector("option[data-pk]"); // APU only: the skin fields read Paper Kraft (the saved skin values are kept)
       if (off && !pk) { pk = document.createElement("option"); pk.dataset.pk = "1"; pk.value = "__pk"; pk.textContent = "Paper Kraft"; el.appendChild(pk); }
       if (off) el.value = "__pk"; else { if (pk) pk.remove(); el.value = String(S.p[k] ?? ""); }
+      if (k === "inSkin" && !off) { // Alu. Kraft exists only for ARP: shown when ARP is on, removed for AWP/ACP/none
+        let au = el.querySelector('option[value="A"]');
+        if (arpOn && !au) { au = document.createElement("option"); au.value = "A"; au.textContent = "Alu. Kraft"; el.appendChild(au); }
+        if (!arpOn && au) au.remove();
+        if (!arpOn && el.value === "A") el.value = String(S.p[k] ?? "0.4");
+      }
     });
   };
   function applyTruckPreset(type) {
@@ -2528,7 +2534,14 @@ function cutPage(p, rows, logo, slabPage, thick) {
       if (f[0] === "ptype") return ptHTML();
       if (f[0] === "date") return `<label>${f[1]}<input type="date" data-k="date" value="${esc(S.p.date || "")}"></label>`;
       if (f[0] === "inSkin" || f[0] === "outSkin") {
-        const cur = String(S.p[f[0]] ?? ""); const opts = f[2].slice(); if (cur !== "" && !opts.some(o => o[0] === cur)) opts.unshift([cur, cur]);
+        const cur = String(S.p[f[0]] ?? ""); const opts = f[2].slice();
+        // Alu. Kraft is an ARP-only inner-skin option: keep it only while ARP is selected, so
+        // AWP/ACP always show just 0.40 / 0.50 / 0.60 (a loaded "A" value falls back to 0.40).
+        if (f[0] === "inSkin") {
+          if (ptTokens(S.p.ptype).includes("ARP") && !opts.some(o => o[0] === "A")) opts.push(["A", "Alu. Kraft"]);
+          if (cur === "A" && !opts.some(o => o[0] === cur)) { S.p.inSkin = "0.4"; }
+        }
+        if (cur !== "" && !opts.some(o => o[0] === cur)) opts.unshift([cur, cur]);
         return `<label>${f[1]}<select data-k="${f[0]}">${opts.map(o => `<option value="${esc(o[0])}"${cur === o[0] ? " selected" : ""}>${esc(o[1])}</option>`).join("")}</select></label>`;
       }
       if (["truckType", "T", "stacking", "paired", "prep", "chk"].includes(f[0])) {
@@ -2551,9 +2564,10 @@ function cutPage(p, rows, logo, slabPage, thick) {
           const arp = checks.find(x => x.dataset.pt === "ARP"); if (arp) arp.checked = false;
         }
         S.p.ptype = checks.filter(x => x.checked).map(x => x.dataset.pt).join(" & ");
-        // Inner-skin default follows the panel type: ARP alone -> Alu. Kraft; involving ACP (alone or
-        // with ARP) -> 0.40. It is only a default: the dropdown stays enabled and any manual choice sticks.
-        { const on = ptTokens(S.p.ptype); if (on.includes("ACP")) S.p.inSkin = "0.4"; else if (on.includes("ARP")) S.p.inSkin = "A"; }
+        // Inner-skin default follows the panel type: ARP alone -> Alu. Kraft; AWP/ACP (either or both)
+        // -> back to 0.40; APU alone sticks with Paper Kraft (its own default, skips the 0.40 reset).
+        // It is only a default: the dropdown stays enabled and any manual choice sticks until the type changes.
+        { const on = ptTokens(S.p.ptype); const apuOnly = on.includes("APU") && !on.includes("AWP") && !on.includes("ACP") && !on.includes("ARP"); if (!apuOnly) S.p.inSkin = on.includes("ARP") && on.length === 1 ? "A" : "0.4"; }
         skinState(); hint();
         { const ta = thAllowed(S.p.ptype); if (String(S.p.T ?? "").trim() !== "" && !ta.vals.includes(String(S.p.T))) S.p.T = ta.def; fields("fs", SET); } // default thickness follows the panel type
         $("pwv").textContent = "Panel width: " + panelWidths(S.p).map(w => Math.round(w * 1000) + "mm").join(" & "); rowsUI(); save(); return;
@@ -2748,7 +2762,10 @@ function cutPage(p, rows, logo, slabPage, thick) {
         } else {
           S = Object.assign(S, o);
         }
-        Qt.fix(); Qt.render(); Dr.fix(); Dr.render(); Cp.fix(); Cp.render(); Ar.fix(); Ar.render(); Ar.hide(); fields("fs", SET); fields("fi", INF); rowsUI(); hint(); save();
+        Qt.fix(); Qt.render(); Dr.fix(); Dr.render(); Cp.fix(); Cp.render(); Ar.fix(); Ar.render(); Ar.hide(); fields("fs", SET); fields("fi", INF); rowsUI(); hint();
+        // APU only sticks with Paper Kraft even when a loaded file carries other skin values
+        // (skinState shows Paper Kraft and the reports ignore the skins); no value is rewritten.
+        skinState(); save();
         // A whole-project file contains all modules. Rebuild their visible
         // summaries immediately so the user does not need to press Create.
         if (kind === "project") { $("go").click(); $("qgo").click(); $("dgo").click(); $("cgo").click(); if (S.a && S.a.rooms && S.a.rooms.some(r => r.rows.some(w => String(w.a ?? "").trim()))) $("ago").click(); }
