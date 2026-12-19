@@ -107,8 +107,11 @@ td input:focus { outline: 2px solid #2cc68a; outline-offset: -2px; }
   border: 1px solid #000000; font-size: 11px;
 }
 .ll { display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 11px; border: 1px solid #000000; }
-.rt { background: #d9eaf7; }
-.lf { background: #e2f0d9; }
+/* RIGHT / LEFT ROW lane labels: one quiet neutral grey for both lanes (same family as the "NO STACKS" .em label),
+   deliberately with no blue/green hue so a lane label can never be mistaken for a stack cell
+   (the stack fills use blue #9EC5EE for 75mm and a green ramp for length). */
+.rt { background: #E7E7E7; color: #333333; }
+.lf { background: #E7E7E7; color: #333333; }
 .em { background: #efefef; color: #999999; font-style: italic; }
 .sr { display: flex; }
 .sc {
