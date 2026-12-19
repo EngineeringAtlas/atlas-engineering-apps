@@ -2547,7 +2547,11 @@ function cutPage(p, rows, logo, slabPage, thick) {
         } else if (t.checked && selected !== "ARP") {
           const arp = checks.find(x => x.dataset.pt === "ARP"); if (arp) arp.checked = false;
         }
-        S.p.ptype = checks.filter(x => x.checked).map(x => x.dataset.pt).join(" & "); skinState(); hint();
+        S.p.ptype = checks.filter(x => x.checked).map(x => x.dataset.pt).join(" & ");
+        // Inner-skin default follows the panel type: ARP alone -> Alu. Kraft; involving ACP (alone or
+        // with ARP) -> 0.40. It is only a default: the dropdown stays enabled and any manual choice sticks.
+        { const on = ptTokens(S.p.ptype); if (on.includes("ACP")) S.p.inSkin = "0.4"; else if (on.includes("ARP")) S.p.inSkin = "A"; }
+        skinState(); hint();
         { const ta = thAllowed(S.p.ptype); if (String(S.p.T ?? "").trim() !== "" && !ta.vals.includes(String(S.p.T))) S.p.T = ta.def; fields("fs", SET); } // default thickness follows the panel type
         $("pwv").textContent = "Panel width: " + panelWidths(S.p).map(w => Math.round(w * 1000) + "mm").join(" & "); rowsUI(); save(); return;
       }
