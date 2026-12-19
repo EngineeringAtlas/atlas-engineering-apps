@@ -2111,7 +2111,7 @@ function buildTwoColumnStackText(stack, maxTotalPCS, maxChars) {
   const blockWidth = leftWidth + PL_TWO_COL_GAP + rightWidth; const title = getStackTitle(stack); const total = "TOTAL: " + stack.actualPCS + " PCS";
   const vertical = "VERTICAL: " + stack.heightPCSUsed + " / " + stackMaxVertical;
   if (Math.max(blockWidth, title.length, total.length, vertical.length) > maxChars) return null;
-  const indent = " ".repeat(Math.max(0, Math.floor((maxChars - blockWidth) / 2))); const lines = [indent + title, ""];
+  const indent = isFinite(maxChars) ? " ".repeat(Math.max(0, Math.floor((maxChars - blockWidth) / 2))) : ""; const lines = [indent + title, ""];
   for (let i = 0; i < leftCount; i++) {
     const rightIndex = i - (leftCount - right.length);
     lines.push(
@@ -2249,7 +2249,9 @@ function planHTML(R) {
         ls.forEach((s, i) => {
           const aw = Math.min(w[i], N - col + 1);
           if (aw > 0) {
-            cells += `<div class="st" style="grid-column:span ${aw};background:${getStackFillColor(s, R.maxTotalPCS, R.stacks)}">${esc(buildStackCellText(s, R.maxTotalPCS))}</div>`;
+            // very tall stacks (more than PL_TWO_COL_MIN_LEVELS levels) use two centered columns when the cell is wide enough
+            const tc = s.levels.length > PL_TWO_COL_MIN_LEVELS && aw * STACK_COLUMN_WIDTH_PX >= 260 ? buildTwoColumnStackText(s, R.maxTotalPCS, Infinity) : null;
+            cells += `<div class="st" style="grid-column:span ${aw};background:${getStackFillColor(s, R.maxTotalPCS, R.stacks)}">${tc ? `<div>${twoColHTML(tc)}</div>` : esc(buildStackCellText(s, R.maxTotalPCS))}</div>`;
             col += aw;
           }
         });
@@ -2722,7 +2724,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
         Qt.fix(); Qt.render(); Dr.fix(); Dr.render(); Cp.fix(); Cp.render(); Ar.fix(); Ar.render(); Ar.hide(); fields("fs", SET); fields("fi", INF); rowsUI(); hint(); save();
         // A whole-project file contains all modules. Rebuild their visible
         // summaries immediately so the user does not need to press Create.
-        if (kind === "project") { $("go").click(); $("qgo").click(); $("dgo").click(); $("cgo").click(); }
+        if (kind === "project") { $("go").click(); $("qgo").click(); $("dgo").click(); $("cgo").click(); if (S.a && S.a.rooms && S.a.rooms.some(r => r.rows.some(w => String(w.a ?? "").trim()))) $("ago").click(); }
       } catch (x) {
         $("msg").innerHTML = '<div class="err">Could not open that project file.</div>';
       }
@@ -4495,6 +4497,42 @@ function cutPage(p, rows, logo, slabPage, thick) {
 @media screen {
   .site-footer { font-size: 11px; }
   body:not(.dark) .site-footer { color: #374151; }
+}
+</style>
+<style>
+/* PRINT LAYOUT POLISH (print / PDF only: no markup, script or on-screen style is touched)
+   One page size and margin for every document, one scale and one centered position for every sheet,
+   repeated table headers, and no awkward splitting of rows, headings or footers. */
+@media print {
+  @page { size: letter portrait; margin: .25in; }
+  html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  main { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+  #plan, #lists, #cut, #qsum, #dsum, #csum, #cprod, #asum { margin: 0 !important; padding: 0 !important; background: #fff !important; border: 0 !important; box-shadow: none !important; overflow: visible !important; max-height: none !important; }
+
+  /* every sheet: same width, centered in the printable area */
+  .pg, #pdf-print-root .pg { width: 680px !important; max-width: 100% !important; margin: 0 auto !important; box-sizing: border-box !important; border: 0 !important; box-shadow: none !important; }
+  /* Packing list and cutting list sheets are paginated one sheet per page. Printed 1:1 the fullest packing sheet is
+     taller than the printable page, which pushed its last rows onto an almost empty extra page; one common
+     scale (also used inside the whole-project PDF) keeps every sheet whole and identical. */
+  .pg:not(.cp-pg):not([style*="min-height"]), #pdf-print-root .pg:not(.cp-pg):not([style*="min-height"]) {
+    zoom: .92 !important; min-height: 0 !important; height: auto !important; break-inside: avoid; page-break-inside: avoid;
+    break-after: page; page-break-after: always;
+  }
+  /* summaries that flow over several pages: same 1:1 scale on the standalone print and in the whole-project PDF */
+  .pg[style*="min-height"], #pdf-print-root .pg[style*="min-height"], #pdf-print-root .pg.cp-pg { zoom: 1 !important; min-height: 0 !important; height: auto !important; }
+  .pg:last-child, #pdf-print-root .pg:last-child { break-after: auto !important; page-break-after: auto !important; }
+  #pdf-print-root .pdf-print-section { margin: 0 !important; padding: 0 !important; }
+
+  /* tables: repeat the header row on every page, keep rows whole */
+  thead { display: table-header-group; }
+  tfoot { display: table-footer-group; }
+  tr, th, td { break-inside: avoid; page-break-inside: avoid; }
+  table { border-collapse: collapse; }
+
+  /* headings stay with what follows; small blocks are never cut in half */
+  h1, h2, h3, h4, .plt, .cp-head, .slh, .ll, .t3.h, .t4.h, .pdf-print-heading { break-after: avoid; page-break-after: avoid; }
+  .il, .sig, .cp-foot, .info, .sl, .sd, .logo, img, .truck { break-inside: avoid; page-break-inside: avoid; }
+  img { max-width: 100%; }
 }
 </style>
 </body>
