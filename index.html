@@ -2026,7 +2026,7 @@ const PL_SHEET_PREFIX = "TRUCK PACKING LIST"; const PL_LAYOUT_SUFFIX = " LAYOUT"
 const PL_SIDE_COL_PX = 40; const PL_FRONT_COL = 1; const PL_FIRST_GRID_COL = 2; const PL_LAST_GRID_COL = PL_GRID_COLS + 1;
 const PL_REAR_COL = PL_GRID_COLS + 2; const PL_TOTAL_COLS = PL_GRID_COLS + 2; const PL_PAGE_HEIGHT_PX = 940;
 const PL_TWO_COL_MIN_LEVELS = 30; const PL_STACKS_PER_ROW_OPTIONS = [4, 3, 2, 1]; const PL_TWO_COL_GAP = 4; const PL_MONO_FONT = "Courier New"; const PL_MONO_CHAR_EM = 0.82;
-const PL_FONTS_ONE_PAGE = [11]; const PL_FONTS_OWN_PAGE = [12, 11]; const PL_FALLBACK_FONT = 11; const PL_TABLE_MIN_ROWS = 5; const PL_ROW_PX = 25;
+const PL_FONTS_ONE_PAGE = [11]; const PL_FONTS_OWN_PAGE = [12, 11, 10]; const PL_FALLBACK_FONT = 11; const PL_TABLE_MIN_ROWS = 5; const PL_ROW_PX = 25;
 const PL_LANE_LABEL_PX = 20; const PL_EMPTY_LANE_PX = 36; const PL_STACK_ROW_MIN_PX = 64;
 const PL_PAGE_WIDTH_PX = PL_GRID_COLS * PL_GRID_COL_PX + 2 * PL_SIDE_COL_PX;
 const PL_H = { title: 28, gap: 6, tableHead: 27, total: 22, stackHead: 25 }; const PL_DEFAULT_SIZE = 12;
@@ -2164,7 +2164,7 @@ function chooseStackLayout(truckStacks, stacking, maxTotalPCS, fonts, availableP
       for (let c = 0; c < 1; c++) { // single column for normal stacks; stacks with more than PL_TWO_COL_MIN_LEVELS levels are split in two columns
         const plan = buildStackLayoutPlan(truckStacks, stacking, maxTotalPCS, PL_STACKS_PER_ROW_OPTIONS[p], fonts[f], true);
         if (plan.height <= availablePx) { return { plan, fits: true }; }
-        if (fonts[f] === PL_FALLBACK_FONT && (!fallback || plan.height < fallback.height)) { fallback = plan; }
+        if (f === fonts.length - 1 && (!fallback || plan.height < fallback.height)) { fallback = plan; }
       }
     }
   }
@@ -2308,25 +2308,45 @@ function listHTML(R, p, logo, t) {
     il("Customer:", p.customer, "Truck No.:", t, null, true, "txt", "txt") +
     il("Project:", p.project, "Truck Type:", type, null, true, "txt", "txt") +
     il("Location:", p.location, "Prod. Order No.:", p.po, "#c00000", true, "txt", "txt") +
-    gap; let tr = ""; let q = 0; let lm = 0;
-  for (let i = 0; i < n; i++) {
-    const r = d.rows[i]; if (r) { q += r.qty; lm += r.qty * r.length; }
-    const bg = r && show ? getThicknessColor(r.thickness, r.slab) : ""; tr += r
+    gap; let q = 0; let lm = 0;
+  d.rows.forEach(r => { q += r.qty; lm += r.qty * r.length; });
+  const rowHTML = (r, i) => {
+    const bg = r && show ? getThicknessColor(r.thickness, r.slab) : ""; return r
       ? `<div data-ed="qty" data-row="${i}">${r.qty}</div><div data-ed="len" data-row="${i}">${Math.round(r.length * 1000)}</div><div data-ed="lm" data-row="${i}">${(r.qty * r.length).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div><div data-ed="rem" data-row="${i}"${bg ? ` style="background:${bg}"` : ""}>${esc(getPackingListRemark(r, show))}</div>`
       : `<div data-ed="qty" data-row="${i}"></div><div data-ed="len" data-row="${i}"></div><div data-ed="lm" data-row="${i}"></div><div data-ed="rem" data-row="${i}"></div>`;
-  }
+  };
   const specs =
     `<div style="font-weight:700;color:#2FA77F;height:22px;line-height:22px;font-size:12px">Panel Specifications:</div><div>` +
     il("Thickness:", thText, "Panel Type:", ptTokens(p.ptype).join(" & "), "#CC0000", false, "txt", "txt") +
     il("Width:", ws.map(w => formatPanelWidthMM(String(w))).join(" & "), "Outer Skin:", outer, null, false, "txt", "txt") +
     il("", "", "Inner Skin:", inner, null, false, null, "txt") +
-    `</div>` + gap; const table =
-    `<div class="t4 h"><div>QUANTITY</div><div>LENGTH (mm)</div><div>LINEAR METER (m)</div><div>REMARKS</div></div>` +
-    `<div class="t4">${tr}</div>` + gap +
+    `</div>` + gap;
+  const tableHead = `<div class="t4 h"><div>QUANTITY</div><div>LENGTH (mm)</div><div>LINEAR METER (m)</div><div>REMARKS</div></div>`;
+  const totals =
     il("Prepared by:", getStaffName(p, "prep"), "Total Quantity:", q + " pcs.", "#CC0000", false, "txt", "tot-q") +
     il("Checked by:", getStaffName(p, "chk"), "Total Linear Length:", lm.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " lm", "#CC0000", false, "txt", "tot-lm") +
     gap;
-  let out = `<section class="pg" data-truck="${t}">${head("TRUCK PACKING LIST")}${info}${specs}${table}${sh.fits ? layoutHTML(sh.plan, R) : ""}</section>`;
+  // Long tables split into as many sheets as needed (like the Cutting List): every sheet repeats the
+  // header block and the table header, specs appear on the first sheet only and the totals on the last
+  // sheet only, so a printed page never continues flush at the top with no header. The rows-per-sheet
+  // budget is the printable Letter height (1008px = 11in less 2 x 0.25in margins) at the 0.92 print zoom
+  // of the final @media print block, less two rows of slack for wrapped info lines.
+  const specsH = 22 + 3 * PL_H.total + PL_H.gap;
+  const budgetPx = Math.floor(1008 / 0.92) - 2 * PL_ROW_PX;
+  const rowsPerSheet = Math.max(1, Math.floor((budgetPx - (img + PL_H.title + PL_H.gap + 3 * INFO_PX + PL_H.gap + specsH + PL_H.tableHead + PL_H.gap + 2 * PL_H.total + PL_H.gap)) / PL_ROW_PX));
+  let out = "";
+  if (d.rows.length <= rowsPerSheet) {
+    let tr = ""; for (let i = 0; i < n; i++) tr += rowHTML(d.rows[i], i);
+    const table = tableHead + `<div class="t4">${tr}</div>` + gap + totals;
+    out = `<section class="pg" data-truck="${t}">${head("TRUCK PACKING LIST")}${info}${specs}${table}${sh.fits ? layoutHTML(sh.plan, R) : ""}</section>`;
+  } else {
+    const chunks = splitIntoBalancedRows(d.rows, rowsPerSheet); let offset = 0;
+    chunks.forEach((chunk, ci) => {
+      const cont = ci > 0; const last = ci === chunks.length - 1;
+      let tr = ""; chunk.forEach((r, j) => { tr += rowHTML(r, offset + j); }); offset += chunk.length;
+      out += `<section class="pg" data-truck="${t}">${head("TRUCK PACKING LIST" + (cont ? " (CONTINUED)" : ""))}${info}${cont ? "" : specs}${tableHead}<div class="t4">${tr}</div>${last ? gap + totals : gap}<div style="text-align:right;font-size:11px;color:#555;margin-top:6px">Page ${ci + 1} of ${chunks.length}${last ? "" : " - continued on next page"}</div></section>`;
+    });
+  }
   if (!sh.fits) {
     const own = chooseStackLayout(
       ts, R.stacking, R.maxTotalPCS, PL_FONTS_OWN_PAGE, PL_PAGE_HEIGHT_PX - (img + PL_H.title + PL_H.gap + 3 * INFO_PX + PL_H.gap + PL_H.stackHead)
@@ -2743,21 +2763,30 @@ function cutPage(p, rows, logo, slabPage, thick) {
     });
   }
   function recalcPackingListPage(pg) {
-    const rows = pg.querySelectorAll(".t4:not(.h) > div"); let sumQ = 0; let sumLM = 0;
-    for (let i = 0; i + 3 < rows.length; i += 4) {
-      const qEl = rows[i]; const lEl = rows[i + 1]; const lmEl = rows[i + 2];
-      const qVal = parseFloat(String(qEl.textContent || "").replace(/,/g, ""));
-      const lMM = parseFloat(String(lEl.textContent || "").replace(/,/g, ""));
-      if (!isNaN(qVal) && !isNaN(lMM) && qVal > 0 && lMM > 0) {
-        const rowLM = qVal * (lMM / 1000); lmEl.textContent = rowLM.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        sumQ += qVal; sumLM += rowLM;
-      } else if (String(qEl.textContent || "").trim() === "" && String(lEl.textContent || "").trim() === "") {
-        lmEl.textContent = "";
+    // A long packing list may continue over several sheets (same truck): recalculate every row on all
+    // of them and write the combined totals on the sheet that carries them (the last one).
+    const truck = pg.getAttribute("data-truck");
+    const pages = truck ? Array.from(document.querySelectorAll('#lists .pg[data-truck="' + truck + '"]')) : [pg];
+    let sumQ = 0; let sumLM = 0;
+    pages.forEach(one => {
+      const rows = one.querySelectorAll(".t4:not(.h) > div");
+      for (let i = 0; i + 3 < rows.length; i += 4) {
+        const qEl = rows[i]; const lEl = rows[i + 1]; const lmEl = rows[i + 2];
+        const qVal = parseFloat(String(qEl.textContent || "").replace(/,/g, ""));
+        const lMM = parseFloat(String(lEl.textContent || "").replace(/,/g, ""));
+        if (!isNaN(qVal) && !isNaN(lMM) && qVal > 0 && lMM > 0) {
+          const rowLM = qVal * (lMM / 1000); lmEl.textContent = rowLM.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          sumQ += qVal; sumLM += rowLM;
+        } else if (String(qEl.textContent || "").trim() === "" && String(lEl.textContent || "").trim() === "") {
+          lmEl.textContent = "";
+        }
       }
-    }
-    const totQ = pg.querySelector('[data-ed="tot-q"]'); const totLM = pg.querySelector('[data-ed="tot-lm"]');
-    if (totQ) totQ.textContent = sumQ + " pcs.";
-    if (totLM) totLM.textContent = sumLM.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " lm";
+    });
+    pages.forEach(one => {
+      const totQ = one.querySelector('[data-ed="tot-q"]'); const totLM = one.querySelector('[data-ed="tot-lm"]');
+      if (totQ) totQ.textContent = sumQ + " pcs.";
+      if (totLM) totLM.textContent = sumLM.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " lm";
+    });
   }
   $("lists").addEventListener("input", e => {
     const ed = e.target && e.target.dataset ? e.target.dataset.ed : ""; if (!ed) return;
@@ -3702,6 +3731,36 @@ function cutPage(p, rows, logo, slabPage, thick) {
       `<div style="text-align:center;font-weight:700;font-size:13px;margin:8px 0 2px">${esc(specTitle(th, cat))}</div>` +
       il("Thickness:", fmtMm(th) + "mm", "Panel width:", fmtWidthM(catWidthM(cat)), null, true) +
       `<div style="height:8px"></div>`;
+    // Long Combine sheets split into continued sheets like the Truck Packing List: a thickness section
+    // taller than one printed page (1008px at .25in margins, see applyPageHeaders) would otherwise
+    // fragment mid-table and continue flush at the top of the next page with no repeated header.
+    // Every continuation sheet repeats the full header block and table header; totals (and, on the
+    // Production Order, the Draftsman signature) appear only on the last sheet of their section.
+    const CP_PAGE_BUDGET = 1008 - 46; // fits the printed page at zoom 1, with slack for wrapped lines
+    const CP_HEAD_H = (DEFAULT_LOGO ? LOGO_PX : 0) + PL_H.title + PL_H.gap + 3 * INFO_PX; // .cp-head block
+    const CP_SPEC_H = 8 + 15 + 2 + INFO_PX + 8; // spec-title line + thickness line + gap after .cp-head
+    const CP_ROW_H = 23; const CP_THEAD_H = 37; // Summary table / mini-table rows and header row
+    const CP_T3H_H = 27; const CP_PROD_ROW_H = 26; const CP_PROD_TOTALS_H = 44; const CP_SIG_H = 111; // + sig margin
+    const CP_PAGEFOOT_H = 22; // "Page X of Y" footer on continuation sheets
+    function cpGreedyChunks(items, costOf, fixedH, extrasH) {
+      const chunks = []; let cur = [], curCost = 0;
+      items.forEach(it => {
+        const c = costOf(it);
+        if (cur.length && fixedH + curCost + c + extrasH > CP_PAGE_BUDGET) { chunks.push(cur); cur = []; curCost = 0; }
+        cur.push(it); curCost += c;
+      });
+      if (cur.length) chunks.push(cur);
+      if (chunks.length > 1) { // never leave a lone tiny last sheet: borrow trailing items while it stays in budget
+        const last = chunks[chunks.length - 1]; const prev = chunks[chunks.length - 2];
+        while (last.length < 3 && prev.length > 1) {
+          const mv = prev[prev.length - 1];
+          const lastCost = last.reduce((s, x) => s + costOf(x), 0);
+          if (fixedH + lastCost + costOf(mv) + extrasH > CP_PAGE_BUDGET) break;
+          last.unshift(prev.pop());
+        }
+      }
+      return chunks.length ? chunks : [[]];
+    }
     function sumHTML() {
       const r = calc();
       let note = "";
@@ -3713,38 +3772,50 @@ function cutPage(p, rows, logo, slabPage, thick) {
       const pages = pageKeys.map(pk => {
         const [cat, thStr] = pk.split("|"); const th = Number(thStr);
         const gs = r.groups.filter(g => g.cat === cat && g.th === th);
-        let h = `<table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;border-radius:0">` +
+        const tp = gs.reduce((s, g) => s + g.pcs, 0); const tlm = gs.reduce((s, g) => s + g.lm, 0); const tc = gs.reduce((s, g) => s + g.cuts, 0); const tq = gs.reduce((s, g) => s + g.qtyPerSet, 0);
+        const tableHead = `<table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;border-radius:0">` +
           `<colgroup><col style="width:130px"><col style="width:142px"><col style="width:100px"><col style="width:124px"><col style="width:102px"><col></colgroup>` +
           `<thead><tr>` + ["COMBINE LENGTH", "NO OF PCS (PER SET)", "QUANTITY/SET", "TOTAL PCS (NEED)", "LINEAR METER", "REMARKS"].map(t => `<th style="${thStyle}">${t}</th>`).join("") + `</tr></thead><tbody>`;
-        gs.forEach(g => {
+        const groupRows = list => list.map(g => {
           const span = g.comps.length;
           const piecesInBin = g.comps.reduce((s, c) => s + c.perSet, 0);
-          g.comps.forEach((c, i) => {
-            h += `<tr>` +
-              (i === 0 ? `<td rowspan="${span}" style="${tdStyle};vertical-align:middle">${fmtM(g.combineMm)}</td>` : "") +
-              `<td style="${tdStyle}">${piecesInBin === 1 ? "NO CUTTING" : fmtM(c.len) + "-" + fmtQty(c.perSet) + "pc"}</td>` +
-              (i === 0 ? `<td rowspan="${span}" style="${tdStyle};vertical-align:middle">${fmtQty(g.qtyPerSet)}</td>` : "") +
-              `<td style="${tdStyle}">${fmtM(c.len)}-${fmtQty(c.qty)}pcs</td>` +
-              `<td style="${tdStyle}">${c.lm.toFixed(3)}</td>` +
-              `<td style="${tdStyle}"></td></tr>`;
-          });
-        });
-        const tp = gs.reduce((s, g) => s + g.pcs, 0); const tlm = gs.reduce((s, g) => s + g.lm, 0); const tc = gs.reduce((s, g) => s + g.cuts, 0); const tq = gs.reduce((s, g) => s + g.qtyPerSet, 0);
-        h += `<tr><td style="${tdStyle}"></td><td style="${tdStyle}"><b>TOTAL</b></td>` +
+          return g.comps.map((c, i) =>
+            `<tr>` +
+            (i === 0 ? `<td rowspan="${span}" style="${tdStyle};vertical-align:middle">${fmtM(g.combineMm)}</td>` : "") +
+            `<td style="${tdStyle}">${piecesInBin === 1 ? "NO CUTTING" : fmtM(c.len) + "-" + fmtQty(c.perSet) + "pc"}</td>` +
+            (i === 0 ? `<td rowspan="${span}" style="${tdStyle};vertical-align:middle">${fmtQty(g.qtyPerSet)}</td>` : "") +
+            `<td style="${tdStyle}">${fmtM(c.len)}-${fmtQty(c.qty)}pcs</td>` +
+            `<td style="${tdStyle}">${c.lm.toFixed(3)}</td>` +
+            `<td style="${tdStyle}"></td></tr>`).join("");
+        }).join("");
+        const totalRow = `<tr><td style="${tdStyle}"></td><td style="${tdStyle}"><b>TOTAL</b></td>` +
           `<td style="${tdStyle}"><b>${fmtQty(tq)}</b></td>` +
           `<td style="${tdStyle}"><b>${fmtQty(tp)}pcs</b></td>` +
           `<td style="${tdStyle}"><b>${tlm.toFixed(3)}</b></td>` +
           `<td style="${tdStyle}"></td></tr>`;
-        h += `</tbody></table>`;
-        const foot = `<div class="cp-foot"><table style="border-collapse:collapse;table-layout:fixed;font-size:12px;border-radius:0"><thead><tr><th style="${thStyle}">COMBINE LENGTH</th></tr></thead><tbody>` +
-          gs.map(g => `<tr><td style="${tdStyle};font-weight:700">${fmtM(g.combineMm)} × ${fmtWidthM(catWidthM(g.cat))} × ${fmtMm(th)}mm = ${fmtQty(g.qtyPerSet)} PCS.</td></tr>`).join("") +
+        const footFor = (list, last) => `<div class="cp-foot"><table style="border-collapse:collapse;table-layout:fixed;font-size:12px;border-radius:0"><thead><tr><th style="${thStyle}">COMBINE LENGTH</th></tr></thead><tbody>` +
+          list.map(g => `<tr><td style="${tdStyle};font-weight:700">${fmtM(g.combineMm)} × ${fmtWidthM(catWidthM(g.cat))} × ${fmtMm(th)}mm = ${fmtQty(g.qtyPerSet)} PCS.</td></tr>`).join("") +
           `</tbody></table><div style="flex:1">` +
-          il("", "", "Total PCS:", fmtQty(tp) + " pcs.", "#CC0000") +
-          il("", "", "Total Linear Meter:", tlm.toFixed(3) + " lm", "#CC0000") +
-          il("", "", "Total Cuts:", fmtQty(tc), "#CC0000") +
+          (last ?
+            il("", "", "Total PCS:", fmtQty(tp) + " pcs.", "#CC0000") +
+            il("", "", "Total Linear Meter:", tlm.toFixed(3) + " lm", "#CC0000") +
+            il("", "", "Total Cuts:", fmtQty(tc), "#CC0000") : "") +
           `</div></div>`;
-        return `<section class="pg cp-pg" style="min-height:0"><div class="cp-gap"></div>` + pageHead("COMBINE PANELS SUMMARY", th, cat) + h + foot +
-          `</section>`;
+        const compRows = gs.reduce((s, g) => s + g.comps.length, 0);
+        const estSingle = CP_HEAD_H + CP_SPEC_H + CP_THEAD_H + (compRows + 1) * CP_ROW_H + 8 + Math.max(66, 28 + CP_ROW_H * gs.length);
+        if (estSingle <= CP_PAGE_BUDGET) {
+          return `<section class="pg cp-pg" style="min-height:0"><div class="cp-gap"></div>` + pageHead("COMBINE PANELS SUMMARY", th, cat) +
+            tableHead + groupRows(gs) + totalRow + `</tbody></table>` + footFor(gs, true) + `</section>`;
+        }
+        // Split at group boundaries (a group's rowspan block never straddles sheets); the mini-table
+        // in the footer lists the sheet's own groups, and the TOTAL row + footer totals are on the last sheet.
+        const chunks = cpGreedyChunks(gs, g => (g.comps.length + 1) * CP_ROW_H, CP_HEAD_H + CP_SPEC_H + CP_THEAD_H + CP_PAGEFOOT_H, CP_ROW_H + 15);
+        return chunks.map((chunk, ci) => {
+          const last = ci === chunks.length - 1;
+          return `<section class="pg cp-pg" style="min-height:0"><div class="cp-gap"></div>` + pageHead("COMBINE PANELS SUMMARY" + (ci > 0 ? " (CONTINUED)" : ""), th, cat) +
+            tableHead + groupRows(chunk) + (last ? totalRow : "") + `</tbody></table>` + footFor(chunk, last) +
+            `<div style="text-align:right;font-size:11px;color:#555;margin-top:6px">Page ${ci + 1} of ${chunks.length}${last ? "" : " - continued on next page"}</div></section>`;
+        }).join("");
       }).join("");
       return note + pages;
     }
@@ -3756,13 +3827,26 @@ function cutPage(p, rows, logo, slabPage, thick) {
         const tq = pg.rows.reduce((s, x) => s + x.qty, 0);
         const tlm = pg.rows.reduce((s, x) => s + x.qty * x.len, 0) / 1000;
         const isLast = idx === r.production.length - 1;
-        return `<section class="pg cp-pg" style="min-height:0"><div class="cp-gap"></div>` + pageHead("PRODUCTION ORDER", pg.th, pg.cat) +
-          `<div class="t3 h" style="${cols}"><div>QUANTITY</div><div>LENGTH (mm)</div></div>` +
-          pg.rows.map(x => `<div class="t3" style="${cols}">${cell(fmtQty(x.qty))}${cell(fmtMm(x.len))}</div>`).join("") +
+        const t3Head = `<div class="t3 h" style="${cols}"><div>QUANTITY</div><div>LENGTH (mm)</div></div>`;
+        const rowsHTML = list => list.map(x => `<div class="t3" style="${cols}">${cell(fmtQty(x.qty))}${cell(fmtMm(x.len))}</div>`).join("");
+        const totalsHTML =
           il("", "", "Total PCS:", fmtQty(tq) + " pcs.", "#CC0000") +
-          il("", "", "Total Linear Meter:", tlm.toFixed(3) + " lm", "#CC0000") +
-          (isLast ? `<div class="sig"><div><b>Prepared by:</b><span>${esc(getStaffName(S.p, "prep"))}</span><i>Draftsman</i></div></div>` : "") +
-          `</section>`;
+          il("", "", "Total Linear Meter:", tlm.toFixed(3) + " lm", "#CC0000");
+        const sigHTML = isLast ? `<div class="sig"><div><b>Prepared by:</b><span>${esc(getStaffName(S.p, "prep"))}</span><i>Draftsman</i></div></div>` : "";
+        const estSingle = CP_HEAD_H + CP_SPEC_H + CP_T3H_H + pg.rows.length * CP_PROD_ROW_H + CP_PROD_TOTALS_H + (isLast ? CP_SIG_H : 0);
+        if (estSingle <= CP_PAGE_BUDGET) {
+          return `<section class="pg cp-pg" style="min-height:0"><div class="cp-gap"></div>` + pageHead("PRODUCTION ORDER", pg.th, pg.cat) +
+            t3Head + rowsHTML(pg.rows) + totalsHTML + sigHTML + `</section>`;
+        }
+        // Split into continued sheets (full header + table header repeated); the totals and the
+        // Draftsman signature stay on the very last sheet only.
+        const chunks = cpGreedyChunks(pg.rows, () => CP_PROD_ROW_H, CP_HEAD_H + CP_SPEC_H + CP_T3H_H + CP_PAGEFOOT_H, CP_PROD_TOTALS_H + (isLast ? CP_SIG_H : 0));
+        return chunks.map((chunk, ci) => {
+          const last = ci === chunks.length - 1;
+          return `<section class="pg cp-pg" style="min-height:0"><div class="cp-gap"></div>` + pageHead("PRODUCTION ORDER" + (ci > 0 ? " (CONTINUED)" : ""), pg.th, pg.cat) +
+            t3Head + rowsHTML(chunk) + (last ? totalsHTML + sigHTML : "") +
+            `<div style="text-align:right;font-size:11px;color:#555;margin-top:6px">Page ${ci + 1} of ${chunks.length}${last ? "" : " - continued on next page"}</div></section>`;
+        }).join("");
       }).join("");
     }
     // Combine Panels results are built only when CREATE COMBINE PANELS is pressed (#cgo), not on every
@@ -4533,6 +4617,16 @@ function cutPage(p, rows, logo, slabPage, thick) {
   h1, h2, h3, h4, .plt, .cp-head, .slh, .ll, .t3.h, .t4.h, .pdf-print-heading { break-after: avoid; page-break-after: avoid; }
   .il, .sig, .cp-foot, .info, .sl, .sd, .logo, img, .truck { break-inside: avoid; page-break-inside: avoid; }
   img { max-width: 100%; }
+}
+</style>
+<style>
+/* PRINT LAYOUT REFINEMENTS (print / PDF only: screen layout, markup and script are untouched) */
+@media print {
+  thead { display: table-header-group !important; }
+  tfoot { display: table-footer-group !important; }
+  .t3 > div, .t4 > div { break-inside: avoid; page-break-inside: avoid; }
+  .room-h, .dbar { break-after: avoid; page-break-after: avoid; }
+  .pg { orphans: 3; widows: 3; }
 }
 </style>
 </body>
