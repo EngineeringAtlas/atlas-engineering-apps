@@ -2512,13 +2512,12 @@ function cutPage(p, rows, logo, slabPage, thick) {
       const el = document.querySelector(`[data-k="${k}"]`); if (!el) return; el.disabled = off;
       let pk = el.querySelector("option[data-pk]"); // APU only: the skin fields read Paper Kraft (the saved skin values are kept)
       if (off && !pk) { pk = document.createElement("option"); pk.dataset.pk = "1"; pk.value = "__pk"; pk.textContent = "Paper Kraft"; el.appendChild(pk); }
-      if (off) el.value = "__pk"; else { if (pk) pk.remove(); el.value = String(S.p[k] ?? ""); }
-      if (k === "inSkin" && !off) { // Alu. Kraft exists only for ARP: shown when ARP is on, removed for AWP/ACP/none
+      if (k === "inSkin" && !off) { // Alu. Kraft exists only for ARP: shown when ARP is on, removed for AWP/ACP/none (before setting the value, so ARP's Alu default can display)
         let au = el.querySelector('option[value="A"]');
         if (arpOn && !au) { au = document.createElement("option"); au.value = "A"; au.textContent = "Alu. Kraft"; el.appendChild(au); }
         if (!arpOn && au) au.remove();
-        if (!arpOn && el.value === "A") el.value = String(S.p[k] ?? "0.4");
       }
+      if (off) el.value = "__pk"; else { if (pk) pk.remove(); el.value = String(S.p[k] ?? ""); }
     });
   };
   function applyTruckPreset(type) {
@@ -2539,7 +2538,7 @@ function cutPage(p, rows, logo, slabPage, thick) {
         // AWP/ACP always show just 0.40 / 0.50 / 0.60 (a loaded "A" value falls back to 0.40).
         if (f[0] === "inSkin") {
           if (ptTokens(S.p.ptype).includes("ARP") && !opts.some(o => o[0] === "A")) opts.push(["A", "Alu. Kraft"]);
-          if (cur === "A" && !opts.some(o => o[0] === cur)) { S.p.inSkin = "0.4"; }
+          if (cur === "A" && !opts.some(o => o[0] === cur)) { S.p.inSkin = "0.4"; cur = "0.4"; } // no ARP -> no Alu. Kraft: fall back to 0.40
         }
         if (cur !== "" && !opts.some(o => o[0] === cur)) opts.unshift([cur, cur]);
         return `<label>${f[1]}<select data-k="${f[0]}">${opts.map(o => `<option value="${esc(o[0])}"${cur === o[0] ? " selected" : ""}>${esc(o[1])}</option>`).join("")}</select></label>`;
